@@ -1,0 +1,14 @@
+FICTIONAL SAMPLE - NOT A REAL LENDER
+Nilgiri Example Bank - Key Fact Statement (Personal Loan)
+Borrower: R. Demo   PAN: ABCDE1234F   Savings account: 123456789012
+Sanctioned loan amount: Rs 3,00,000
+Rate of interest: 11.50% per annum (fixed)
+Tenure: 36 months
+EMI: Rs 9,893
+Processing fee: Rs 3,000 (deducted at disbursal)
+Insurance: none
+Annual Percentage Rate (APR): 12.20%
+Penal charges: 2% per month on the overdue instalment only
+Foreclosure charges: nil after 12 EMIs
+Cooling-off / look-up period: 3 days
+Grievance redressal officer: Ms A. Example, grievance@nilgiri-example.test

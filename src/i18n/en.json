@@ -1,0 +1,272 @@
+{
+  "brand": "KFS Audit",
+  "tagline": "See what a loan really costs before you sign.",
+  "demoModeBanner": "Demo mode is active. Showing offline sample responses without calling Gemini.",
+  "themeToggle": {
+    "toDark": "Switch to dark theme",
+    "toLight": "Switch to light theme"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "hi": "हिन्दी",
+    "te": "తెలుగు",
+    "pendingNotice": "Screen labels are in English for now. When you press Explain this loan, Gemini will explain in {language}."
+  },
+  "intro": {
+    "heading": "Know the true cost of your loan",
+    "subheading": "Upload a photo or paste text from a Key Fact Statement, sanction letter, or loan app offer. We mask personal numbers and check the real APR with plain maths."
+  },
+  "input": {
+    "photoHeading": "Upload a loan document photo",
+    "photoHint": "Choose from your gallery or take a photo (JPG, PNG, or WebP).",
+    "choosePhoto": "Choose or take photo",
+    "replacePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "dragPrompt": "Drop a photo here, or use the button below.",
+    "dragActive": "Release to attach this photo",
+    "photoReady": "Photo ready to upload (resized to max 1600 px JPEG).",
+    "photoMeta": "{width} × {height} px · {sizeKb} KB",
+    "photoPrivacyWarning": "Use sample or covered documents only. Gemini's free tier may use what you send to improve Google's products.",
+    "invalidImageType": "Please choose a JPG, PNG, or WebP image file.",
+    "imageReadError": "Could not read that image. Try another photo or paste the text.",
+    "orDivider": "or paste the text",
+    "textLabel": "Document text",
+    "textPlaceholder": "Paste the loan offer, sanction letter, or Key Fact Statement text here...",
+    "samplesHeading": "Try a fictional sample",
+    "samplesSubheading": "See how KFS Audit checks three realistic documents.",
+    "sampleLabels": {
+      "fair": "Fair bank KFS",
+      "check": "Missing details",
+      "red_flag": "Red-flag app offer"
+    },
+    "sampleShort": {
+      "fair": "Nilgiri Example Bank · ₹3,00,000",
+      "check": "Kaveri Example Finance · ₹80,000",
+      "red_flag": "RupeeLeaf Demo App · ₹50,000"
+    },
+    "sampleLoaded": "Loaded sample: {label}. Press Audit this loan when ready.",
+    "auditButton": "Audit this loan",
+    "auditingButton": "Checking loan...",
+    "emptyError": "Paste the document text or upload a photo first.",
+    "loadingText": "Reading the document and checking the true cost...",
+    "loadingNote": "Personal numbers are masked before sending.",
+    "collapsedHeading": "Checked document",
+    "checkAnotherButton": "Check another loan",
+    "sourcePhoto": "Uploaded photo: {name}",
+    "sourceText": "Pasted document text",
+    "sourceSample": "Sample: {label}",
+    "coverHint": "Drag over any ID, account or phone number in the photo to cover it with black before it's sent.",
+    "coverUndo": "Undo",
+    "coverClear": "Remove covers",
+    "coverCanvasLabel": "Loan document photo cover tool",
+    "coverKeyboardHint": "Drag on the photo to hide private numbers. By keyboard: arrow keys move the guide, Shift + arrows resize, Enter or Space covers it, Backspace or Ctrl+Z undoes.",
+    "coverCountOne": "{count} area covered",
+    "coverCountPlural": "{count} areas covered",
+    "coverClearedStatus": "All covers removed."
+  },
+  "verdict": {
+    "FAIR": "Fair",
+    "CHECK_THIS": "Check this",
+    "RED_FLAG": "Red flag",
+    "summary": {
+      "FAIR": "Key terms and fees look clearly disclosed and the stated APR matches the maths.",
+      "CHECK_THIS": "Some details are missing or raise costs noticeably. Confirm them before signing.",
+      "RED_FLAG": "Serious cost or disclosure warnings were found. Pause and verify before agreeing."
+    },
+    "savedNote": "Saved Gemini 4 result for this sample",
+    "maskedNote": "We hid {count} sensitive number before sending.",
+    "maskedNotePlural": "We hid {count} sensitive numbers before sending.",
+    "rulesNote": "These are this app's rules of thumb, not RBI limits.",
+    "unknownLender": "Unnamed lender",
+    "unknownDoc": "Loan document"
+  },
+  "trueCost": {
+    "heading": "True cost reveal",
+    "subheading": "Tap any bar or part below to see what it means for your wallet.",
+    "rateSectionTitle": "Stated rate vs true APR",
+    "rateMissingAll": "We could not calculate a true APR because the principal, tenure, EMI, or interest rate is missing.",
+    "statedAprMissing": "This document does not state an APR. Our calculation shows a true APR of {trueApr}.",
+    "statedLabel": "{value} stated APR",
+    "statedInterestOnly": "{value} stated yearly rate",
+    "trueLabel": "{value} true APR",
+    "gapLabel": "+{gap} points gap",
+    "gapMatchLabel": "Matches within {gap} points",
+    "rateBarHelp": {
+      "statedApr": "This is the Annual Percentage Rate printed on the document. Lenders should include upfront fees in it so you can compare loans fairly.",
+      "statedRate": "This is the yearly interest rate printed on the document before adding processing fees, insurance, or other upfront charges.",
+      "trueApr": "This is the real yearly cost calculated from the money you actually receive and the EMIs you repay. Upfront fees push this higher than the headline rate.",
+      "gap": "A gap means upfront fees or how the rate is shown make the loan cost more per year than the headline figure suggests."
+    },
+    "moneySectionTitle": "Where your money goes",
+    "moneyMissing": "We need the loan amount, upfront fees, and total repayment to draw this breakdown.",
+    "loanSplitSummary": "{principal} loan = {net} received + {fees} upfront fees",
+    "totalRepaidSummary": "{total} repaid in total ({cost} total cost)",
+    "segmentReceived": "Received",
+    "segmentFees": "Upfront fees",
+    "segmentRepaid": "Total repaid",
+    "segmentCostNote": "Includes {cost} extra above what you receive",
+    "moneyBarHelp": {
+      "received": "This is the net cash actually sent to your bank account after upfront deductions.",
+      "fees": "Processing fees, insurance, and other one-time charges deducted before you get the money. You still pay interest on the full loan amount.",
+      "repaid": "The sum of every monthly EMI across the full tenure. The difference between this and what you receive is the true total cost of borrowing."
+    },
+    "tapHint": "Tap a segment for a plain-language note."
+  },
+  "numbers": {
+    "heading": "Key loan numbers",
+    "trueApr": "True APR",
+    "effectiveRate": "Effective yearly rate",
+    "netDisbursed": "Money you receive",
+    "totalRepayment": "Total you repay",
+    "totalCost": "Total cost of loan",
+    "upfrontFees": "Upfront fees",
+    "emi": "Monthly EMI",
+    "emiCalculatedTag": "Calculated from rate",
+    "tenure": "Tenure",
+    "tenureValue": "{months} months",
+    "notAvailable": "Not stated"
+  },
+  "glossary": {
+    "button": "What does this mean?",
+    "close": "Hide explanation",
+    "apr": {
+      "title": "APR (Annual Percentage Rate)",
+      "body": "The real yearly cost of a loan, combining the interest rate with mandatory upfront fees like processing or platform charges."
+    },
+    "emi": {
+      "title": "EMI (Equated Monthly Instalment)",
+      "body": "The fixed amount you pay every month until the loan ends. Each payment covers part of the interest and part of the money borrowed."
+    },
+    "tenure": {
+      "title": "Tenure",
+      "body": "The total length of time you have to repay the loan, counted in months. A longer tenure lowers each EMI but usually raises the total interest."
+    },
+    "effectiveRate": {
+      "title": "Effective yearly rate",
+      "body": "What the monthly interest rate compounds to over a full 12 months. It is slightly higher than the plain APR when interest compounds monthly."
+    }
+  },
+  "findings": {
+    "heading": "What we found",
+    "filterAll": "All",
+    "filterCritical": "Red flags",
+    "filterWarning": "Warnings",
+    "filterInfo": "Info",
+    "severity": {
+      "critical": "Red flag",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "emptyFilter": "No items in this category.",
+    "showDetails": "Why this matters",
+    "hideDetails": "Hide detail",
+    "fields": {
+      "cooling_off_days": "cooling-off period",
+      "grievance_contact": "grievance officer contact",
+      "penal_charges": "penal charges"
+    },
+    "messages": {
+      "CANNOT_COMPUTE": "We could not calculate the true APR because some key figures are missing or unclear.",
+      "APR_NOT_STATED": "No APR is stated on this document. Our maths puts the true APR at {true_apr}%.",
+      "APR_UNDERSTATED": "The document states {stated}% APR, but the true APR is {true_apr}%.",
+      "APR_MATCHES": "The stated APR of {stated}% matches our calculated true APR of {true_apr}%.",
+      "FEES_RAISE_COST": "Upfront fees push the real cost from {rate}% interest up to {true_apr}% true APR.",
+      "VERY_HIGH_APR": "The true APR of {true_apr}% is above this app's {limit}% warning threshold.",
+      "MONTHLY_RATE_SHOWN": "The rate is shown as {monthly}% per month, which is {yearly}% per year before fees.",
+      "HIGH_UPFRONT_FEES": "Upfront fees total ₹{fees} ({share}% of the loan), above this app's {limit}% threshold.",
+      "INSURANCE_ADDED": "Insurance of ₹{amount} is included in the upfront deductions.",
+      "EMI_MISMATCH": "The stated EMI of ₹{emi} does not match the expected EMI of ₹{implied}.",
+      "MISSING_FIELD": "This document is missing the {field}.",
+      "NUMBERS_MASKED": "We masked {count} sensitive number(s) before calling Gemini."
+    },
+    "explanations": {
+      "CANNOT_COMPUTE": "Ask the lender for a complete Key Fact Statement showing principal, tenure, EMI, interest rate, and all upfront fees.",
+      "APR_NOT_STATED": "Without a stated APR, it is harder to compare this loan fairly against another offer with fewer fees.",
+      "APR_UNDERSTATED": "A lower stated APR hides the true impact of fees or monthly compounding. Ask for a corrected calculation in writing.",
+      "APR_MATCHES": "Matching figures mean upfront charges appear to be reflected accurately in the stated APR.",
+      "FEES_RAISE_COST": "Even when the interest rate looks modest, large deductions at disbursal raise your real borrowing cost sharply.",
+      "VERY_HIGH_APR": "Very high APRs make repayment much heavier. Confirm you understand the full rupee amount you will repay.",
+      "MONTHLY_RATE_SHOWN": "Monthly rates sound small compared with yearly bank rates. Multiply by 12 and include fees to compare fairly.",
+      "HIGH_UPFRONT_FEES": "High upfront fees shrink the money you receive on day one while you still repay the full principal.",
+      "INSURANCE_ADDED": "Check whether the insurance is optional, what it actually covers, and whether you already have cover.",
+      "EMI_MISMATCH": "A gap between the stated and expected EMI can mean flat-rate interest, extra charges, or a different schedule.",
+      "MISSING_FIELD": "Having clear details on cooling-off days, penal charges, and a grievance contact helps you resolve issues later.",
+      "NUMBERS_MASKED": "Patterns like PAN, Aadhaar, card, phone, email, and bank account numbers were replaced with placeholders before sending."
+    }
+  },
+  "explain": {
+    "heading": "Plain-language explanation",
+    "subheading": "Ask Gemini 4 to explain this audit in everyday words and suggest three polite questions for the lender.",
+    "button": "Explain this loan",
+    "buttonLanguage": "Explain in {language}",
+    "loading": "Writing a plain-language explanation...",
+    "looksFair": "Looks fair",
+    "worthChecking": "Worth checking",
+    "questionsHeading": "Questions to ask your lender",
+    "questionsHint": "Tick off each question as you ask it, or copy to send in writing.",
+    "copyOne": "Copy",
+    "copyAll": "Copy all",
+    "copied": "Copied",
+    "refreshNote": "Change language anytime, then press the button below to fetch a new explanation."
+  },
+  "coach": {
+    "heading": "Loan coach",
+    "subheading": "Ask any loan question, or practise talking to the lender before you sign.",
+    "tabAsk": "Ask questions",
+    "tabRoleplay": "Practise with the lender",
+    "usingAudit": "Using your audit of: {lender}",
+    "generalModeNote": "Ask about any loan topic now. Audit a loan if you want answers using your own document's numbers.",
+    "privacyNote": "Personal numbers are masked before sending. Only the last 10 messages are sent.",
+    "roleplayNeedsAudit": "Audit a loan first to practise with the lender. You can still ask any general loan question in the Ask tab.",
+    "placeholderAsk": "Type your question…",
+    "placeholderRoleplay": "Ask the lender a question…",
+    "inputLabel": "Your message",
+    "send": "Send",
+    "stop": "Stop",
+    "clear": "Clear chat",
+    "typing": "Typing a reply…",
+    "you": "You",
+    "coach": "Coach",
+    "lender": "Lender (practice)",
+    "stoppedNote": "Stopped early. Your reply so far is kept above.",
+    "replyFinished": "Reply finished.",
+    "tipLabel": "Coach tip:",
+    "emptyAsk": "Tap a question below or type your own loan question.",
+    "emptyRoleplay": "Practise asking the lender about fees, APR, or missing details.",
+    "starterHint": "Tap a question to send it now",
+    "errorBusy": "The AI service is busy right now. Please try again in a minute.",
+    "errorRateLimit": "The free daily Gemini limit may have been reached. Please try again later. The built-in samples still work.",
+    "errorTimeout": "Gemini is taking too long. Please try again in a minute.",
+    "errorGeneric": "Could not get a reply right now. Your message is still in the box so you can try again.",
+    "startersGeneral": {
+      "s1": "How is true APR different from the interest rate?",
+      "s2": "How can I spot a loan-app scam?",
+      "s3": "What should I check before prepaying a loan?",
+      "s4": "What can I do if recovery agents harass me?"
+    },
+    "startersAudited": {
+      "s1": "Why is the true cost higher than the interest rate?",
+      "s2": "Which upfront fees should I ask the lender about?",
+      "s3": "What key details are missing from this document?",
+      "s4": "How should I compare this offer with a bank loan?"
+    },
+    "startersRoleplay": {
+      "s1": "Can you explain all the fees on this loan?",
+      "s2": "What is the exact APR including all charges?",
+      "s3": "Can you send the full Key Fact Statement in writing?",
+      "s4": "Is any insurance optional, and how can I cancel it?"
+    }
+  },
+  "errors": {
+    "tryAgain": "Try again",
+    "generic": "Something went wrong. Please try again.",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "aiTimeout": "Gemini is taking too long. Please try again in a minute.",
+    "aiRateLimit": "The free daily Gemini limit may have been reached. Please try again later. The built-in samples still work.",
+    "aiBusy": "The AI service is busy right now. Please try again in a minute."
+  },
+  "footer": {
+    "disclaimer": "Not financial advice. Nothing is stored. Sample documents are fictional."
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "fair": {
+    "terms": {
+      "document_kind": "KFS",
+      "lender_name": "Nilgiri Example Bank",
+      "loan_type": "Personal Loan",
+      "principal": 300000,
+      "interest_rate_percent": 11.5,
+      "rate_is_monthly_on_document": false,
+      "rate_type": "fixed",
+      "tenure_months": 36,
+      "emi": 9893,
+      "processing_fee": 3000,
+      "insurance_charges": 0,
+      "other_upfront_charges": [],
+      "penal_charges": "2% per month on the overdue instalment only",
+      "foreclosure_charges": "nil after 12 EMIs",
+      "apr_stated_percent": 12.2,
+      "cooling_off_days": 3,
+      "grievance_contact": "Ms A. Example",
+      "is_digital_loan": null
+    }
+  },
+  "check": {
+    "terms": {
+      "document_kind": "sanction letter",
+      "lender_name": "Kaveri Example Finance",
+      "loan_type": "Two-wheeler loan",
+      "principal": 80000,
+      "interest_rate_percent": 14,
+      "rate_is_monthly_on_document": false,
+      "rate_type": null,
+      "tenure_months": 24,
+      "emi": null,
+      "processing_fee": 1500,
+      "insurance_charges": null,
+      "other_upfront_charges": [],
+      "penal_charges": "24% p.a. on overdue amount",
+      "foreclosure_charges": null,
+      "apr_stated_percent": null,
+      "cooling_off_days": null,
+      "grievance_contact": null,
+      "is_digital_loan": null
+    }
+  },
+  "red_flag": {
+    "terms": {
+      "document_kind": "loan app offer",
+      "lender_name": "RupeeLeaf Demo App",
+      "loan_type": "instant loan",
+      "principal": 50000,
+      "interest_rate_percent": 24,
+      "rate_is_monthly_on_document": true,
+      "rate_type": null,
+      "tenure_months": 6,
+      "emi": 8926,
+      "processing_fee": 5000,
+      "insurance_charges": 1500,
+      "other_upfront_charges": [
+        {
+          "name": "Platform fee",
+          "amount": 999
+        }
+      ],
+      "penal_charges": "Rs 500 per day",
+      "foreclosure_charges": null,
+      "apr_stated_percent": 24,
+      "cooling_off_days": null,
+      "grievance_contact": null,
+      "is_digital_loan": true
+    },
+    "explanation_en": {
+      "summary": "You receive Rs 42,501 in hand from this Rs 50,000 loan and pay back Rs 53,556 over 6 months. Your total cost in interest and fees is Rs 11,055. With all charges included, the true APR is 84.41%.",
+      "looks_fair": [
+        "The monthly EMI of Rs 8,926 for 6 months is clearly stated on the offer.",
+        "The Rs 5,000 processing fee, Rs 1,500 insurance charge, and Rs 999 platform fee are listed.",
+        "The late payment charge of Rs 500 per day is disclosed."
+      ],
+      "worth_checking": [
+        "The offer shows an APR of 24%, but the true APR is 84.41%, which is well above 36%.",
+        "Upfront fees of Rs 7,499 take up 15% of the loan amount, compared to a 3% limit.",
+        "The interest rate is shown as 2% per month instead of clearly highlighting 24% per year.",
+        "An insurance charge of Rs 1,500 has been added to your upfront fees.",
+        "The document is missing details on a cooling-off period and a grievance contact for complaints."
+      ],
+      "questions_for_lender": [
+        "Could you please share a written breakdown showing why the upfront fees are Rs 7,499 and why the stated APR is 24% when the true APR is 84.41%?",
+        "Is the Rs 1,500 insurance charge optional, and can I remove it from the loan?",
+        "How many days are allowed in the cooling-off period to cancel the loan, and what are the contact details for your grievance officer?"
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "KFS Audit",
+  "description": "Audit Indian loan Key Fact Statements, sanction letters, and loan-app offers to uncover true APR, fees, and hidden costs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

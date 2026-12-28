@@ -1,0 +1,7 @@
+FICTIONAL SAMPLE - NOT A REAL LENDER
+Kaveri Example Finance - Sanction Letter (Two-wheeler loan)
+Loan amount sanctioned: Rs 80,000
+Interest rate: 14% p.a. (reducing balance)
+Tenure: 24 months
+Processing charges: Rs 1,500
+Penal interest: 24% p.a. on overdue amount

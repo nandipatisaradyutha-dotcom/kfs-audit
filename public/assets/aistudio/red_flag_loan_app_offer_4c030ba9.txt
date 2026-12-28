@@ -1,0 +1,12 @@
+FICTIONAL SAMPLE - NOT A REAL LENDER
+RupeeLeaf Demo App - Your instant loan is ready!
+Loan amount: Rs 50,000
+Interest: just 2% per month
+Repay in 6 easy EMIs of Rs 8,926
+Processing fee: Rs 5,000
+Loan protection insurance: Rs 1,500
+Platform fee: Rs 999
+APR: 24%
+Late payment: Rs 500 per day
+Help: chat with us in the app
+Registered mobile: 9876543210

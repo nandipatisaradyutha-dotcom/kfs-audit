@@ -13,6 +13,7 @@ import { KeyNumbersGrid } from "./components/KeyNumbersGrid.tsx";
 import { TrueCostReveal } from "./components/TrueCostReveal.tsx";
 import { VerdictCard } from "./components/VerdictCard.tsx";
 import { getMessages } from "./i18n/index.ts";
+import { mapApiErrorCode } from "./lib/format.ts";
 import type { PreparedImage } from "./lib/imagePrep.ts";
 import type {
   AuditResult,
@@ -32,12 +33,11 @@ async function readApiError(
       error?: unknown;
       detail?: unknown;
     };
-    if (data?.error === "ai_timeout") return messages.errors.aiTimeout;
-    if (data?.error === "ai_rate_limited") return messages.errors.aiRateLimit;
-    if (data?.error === "ai_busy") return messages.errors.aiBusy;
-    if (typeof data?.detail === "string" && data.detail.trim().length > 0) {
-      return data.detail;
-    }
+    return mapApiErrorCode(
+      typeof data?.error === "string" ? data.error : undefined,
+      typeof data?.detail === "string" ? data.detail : undefined,
+      messages.errors,
+    );
   } catch {
     // Non-JSON error body
   }

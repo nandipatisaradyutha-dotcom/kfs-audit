@@ -92,18 +92,18 @@ export function KeyNumbersGrid({ language, audit }: KeyNumbersGridProps) {
         {t.numbers.heading}
       </h3>
 
-      <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+      <ul role="list" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
         {items.map((item) => {
           const isGlossaryOpen =
             item.glossaryKey !== undefined && openGlossary === item.glossaryKey;
 
           return (
-            <div
+            <li
               key={item.id}
               className="border-b border-[var(--border)] py-3 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
             >
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                <dt className="min-w-0 flex-1 basis-[140px]">
+                <div className="min-w-0 flex-1 basis-[140px]">
                   <span className="block break-words text-sm font-semibold leading-snug text-[var(--ink-muted)]">
                     {item.label}
                   </span>
@@ -112,14 +112,14 @@ export function KeyNumbersGrid({ language, audit }: KeyNumbersGridProps) {
                       {item.note}
                     </span>
                   )}
-                </dt>
-                <dd
+                </div>
+                <div
                   className={`tabular-nums shrink-0 text-right font-bold text-[var(--ink)] ${
                     item.emphasize ? "text-xl" : "text-base"
                   }`}
                 >
                   {item.value}
-                </dd>
+                </div>
               </div>
 
               {item.glossaryKey && (
@@ -151,10 +151,10 @@ export function KeyNumbersGrid({ language, audit }: KeyNumbersGridProps) {
                   )}
                 </div>
               )}
-            </div>
+            </li>
           );
         })}
-      </dl>
+      </ul>
     </section>
   );
 }

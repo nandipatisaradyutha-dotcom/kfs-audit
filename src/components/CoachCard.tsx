@@ -17,7 +17,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { getMessages } from "../i18n/index.ts";
-import { fillTemplate } from "../lib/format.ts";
+import {
+  buildCoachRequestMessages,
+  fillTemplate,
+  mapApiErrorCode,
+} from "../lib/format.ts";
 import type { AuditResult, Language } from "../types.ts";
 
 export type CoachMode = "ask" | "roleplay";
@@ -45,15 +49,15 @@ function isCoachTipLine(line: string): boolean {
 function getLocalizedError(
   code: string | undefined,
   serverDetail: string | undefined,
-  coachStrings: ReturnType<typeof getMessages>["coach"],
+  messages: ReturnType<typeof getMessages>,
 ): string {
-  if (code === "ai_busy") return coachStrings.errorBusy;
-  if (code === "ai_rate_limited") return coachStrings.errorRateLimit;
-  if (code === "ai_timeout") return coachStrings.errorTimeout;
-  if (typeof serverDetail === "string" && serverDetail.trim().length > 0) {
-    return serverDetail;
-  }
-  return coachStrings.errorGeneric;
+  return mapApiErrorCode(code, serverDetail, {
+    aiTimeout: messages.coach.errorTimeout,
+    aiRateLimit: messages.coach.errorRateLimit,
+    aiBusy: messages.coach.errorBusy,
+    rateLimited: messages.errors.rateLimited,
+    generic: messages.coach.errorGeneric,
+  });
 }
 
 interface StreamErrorPayload {
@@ -238,10 +242,7 @@ export function CoachCard({ language, audit, auditRunId }: CoachCardProps) {
     const assistantTurnId = nextIdRef.current++;
 
     const priorTurns = histories[targetMode];
-    const requestMessages = [
-      ...priorTurns.map((m) => ({ role: m.role, text: m.text })),
-      { role: "user" as const, text: trimmed },
-    ].slice(-20);
+    const requestMessages = buildCoachRequestMessages(priorTurns, trimmed);
 
     setErrors((prev) => ({ ...prev, [targetMode]: null }));
     setDrafts((prev) => ({ ...prev, [targetMode]: "" }));
@@ -300,7 +301,7 @@ export function CoachCard({ language, audit, auditRunId }: CoachCardProps) {
         } catch {
           // Non-JSON error body
         }
-        streamError = getLocalizedError(payload.error, payload.detail, t.coach);
+        streamError = getLocalizedError(payload.error, payload.detail, t);
         return;
       }
 
@@ -339,7 +340,7 @@ export function CoachCard({ language, audit, auditRunId }: CoachCardProps) {
               streamError = getLocalizedError(
                 errPayload.error,
                 errPayload.detail,
-                t.coach,
+                t,
               );
             } else if (frame.data) {
               try {
@@ -373,7 +374,7 @@ export function CoachCard({ language, audit, auditRunId }: CoachCardProps) {
             streamError = getLocalizedError(
               errPayload.error,
               errPayload.detail,
-              t.coach,
+              t,
             );
           } else if (frame.data) {
             try {

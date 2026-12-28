@@ -532,7 +532,15 @@ export function createApp(options: CreateAppOptions = {}): Express {
       return;
     }
 
-    const messagesToSend = maskedMessages.slice(-10);
+    let messagesToSend = maskedMessages.slice(-10);
+    let firstUserIndex = 0;
+    while (
+      firstUserIndex < messagesToSend.length &&
+      messagesToSend[firstUserIndex].role === "assistant"
+    ) {
+      firstUserIndex += 1;
+    }
+    messagesToSend = messagesToSend.slice(firstUserIndex);
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");

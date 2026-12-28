@@ -2,10 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "../src/i18n/en.json";
+import hi from "../src/i18n/hi.json";
+import te from "../src/i18n/te.json";
 import {
+  buildCoachRequestMessages,
+  formatDocumentKind,
   formatFindingMessage,
   formatInr,
   formatPercent,
+  mapApiErrorCode,
 } from "../src/lib/format.ts";
 import {
   computeResizedDimensions,
@@ -185,5 +190,95 @@ describe("en.json coverage and CSP safety", () => {
     walk(publicDir);
 
     expect(mdFiles).toEqual([]);
+  });
+});
+
+describe("regression fixes", () => {
+  it("sets package.json name, version, and Vite 8 compatible esbuild version", () => {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), "package.json"), "utf-8"),
+    ) as {
+      name: string;
+      version: string;
+      devDependencies: Record<string, string>;
+    };
+
+    expect(pkg.name).toBe("kfs-audit");
+    expect(pkg.version).toBe("1.0.0");
+    expect(pkg.devDependencies.esbuild).toBe("^0.28.0");
+  });
+
+  it("drops empty assistant messages and truncates coach messages to 2000 characters", () => {
+    const longText = "a".repeat(2500);
+    const result = buildCoachRequestMessages(
+      [
+        { role: "user", text: "First question" },
+        { role: "assistant", text: "" },
+        { role: "assistant", text: "   \n  " },
+        { role: "assistant", text: longText },
+      ],
+      "b".repeat(2100),
+    );
+
+    expect(result).toHaveLength(3);
+    expect(result[0]).toEqual({ role: "user", text: "First question" });
+    expect(result[1].role).toBe("assistant");
+    expect(result[1].text).toHaveLength(2000);
+    expect(result[2].role).toBe("user");
+    expect(result[2].text).toHaveLength(2000);
+  });
+
+  it("maps ai_unavailable and rate_limited error codes in en, hi, and te", () => {
+    for (const dict of [en, hi, te]) {
+      expect(
+        mapApiErrorCode("ai_unavailable", "raw server detail", dict.errors),
+      ).toBe(dict.errors.generic);
+      expect(
+        mapApiErrorCode("rate_limited", "raw server detail", dict.errors),
+      ).toBe(dict.errors.rateLimited);
+      expect(
+        mapApiErrorCode("ai_unavailable", "raw server detail", {
+          aiTimeout: dict.coach.errorTimeout,
+          aiRateLimit: dict.coach.errorRateLimit,
+          aiBusy: dict.coach.errorBusy,
+          rateLimited: dict.errors.rateLimited,
+          generic: dict.coach.errorGeneric,
+        }),
+      ).toBe(dict.coach.errorGeneric);
+    }
+
+    expect(en.errors.rateLimited).toBe(
+      "Too many requests. Please try again in a minute.",
+    );
+    expect(hi.errors.rateLimited).toBe(
+      "बहुत ज़्यादा अनुरोध हो गए। कृपया एक मिनट बाद फिर कोशिश करें।",
+    );
+    expect(te.errors.rateLimited).toBe(
+      "చాలా ఎక్కువ అభ్యర్థనలు వచ్చాయి. దయచేసి ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+    );
+  });
+
+  it("translates known document_kind values and preserves unknown values", () => {
+    expect(formatDocumentKind("kfs", "en")).toBe("Key Fact Statement");
+    expect(formatDocumentKind(" KFS ", "hi")).toBe("Key Fact Statement");
+    expect(formatDocumentKind("kfs", "te")).toBe("Key Fact Statement");
+
+    expect(formatDocumentKind("Sanction Letter", "en")).toBe("Sanction letter");
+    expect(formatDocumentKind("sanction letter", "hi")).toBe("सैंक्शन लेटर");
+    expect(formatDocumentKind("sanction letter", "te")).toBe("శాంక్షన్ లెటర్");
+
+    expect(formatDocumentKind("Loan App Offer", "en")).toBe("Loan-app offer");
+    expect(formatDocumentKind("loan app offer", "hi")).toBe("लोन-ऐप ऑफ़र");
+    expect(formatDocumentKind("loan app offer", "te")).toBe("లోన్-యాప్ ఆఫర్");
+
+    expect(formatDocumentKind("other", "en")).toBe(en.verdict.unknownDoc);
+    expect(formatDocumentKind("other", "hi")).toBe(hi.verdict.unknownDoc);
+    expect(formatDocumentKind("other", "te")).toBe(te.verdict.unknownDoc);
+    expect(formatDocumentKind(null, "en")).toBe(en.verdict.unknownDoc);
+    expect(formatDocumentKind("   ", "te")).toBe(te.verdict.unknownDoc);
+
+    expect(formatDocumentKind("Top-up Agreement", "hi")).toBe(
+      "Top-up Agreement",
+    );
   });
 });

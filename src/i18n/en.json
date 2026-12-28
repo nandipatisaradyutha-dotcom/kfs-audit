@@ -79,7 +79,12 @@
     "maskedNotePlural": "We hid {count} sensitive numbers before sending.",
     "rulesNote": "These are this app's rules of thumb, not RBI limits.",
     "unknownLender": "Unnamed lender",
-    "unknownDoc": "Loan document"
+    "unknownDoc": "Loan document",
+    "docKinds": {
+      "kfs": "Key Fact Statement",
+      "sanctionLetter": "Sanction letter",
+      "loanAppOffer": "Loan-app offer"
+    }
   },
   "trueCost": {
     "heading": "True cost reveal",
@@ -264,7 +269,8 @@
     "network": "Could not reach the server. Check your connection and try again.",
     "aiTimeout": "Gemini is taking too long. Please try again in a minute.",
     "aiRateLimit": "The free daily Gemini limit may have been reached. Please try again later. The built-in samples still work.",
-    "aiBusy": "The AI service is busy right now. Please try again in a minute."
+    "aiBusy": "The AI service is busy right now. Please try again in a minute.",
+    "rateLimited": "Too many requests. Please try again in a minute."
   },
   "footer": {
     "disclaimer": "Not financial advice. Nothing is stored. Sample documents are fictional."

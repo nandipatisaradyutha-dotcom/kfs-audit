@@ -100,3 +100,72 @@ export function formatFindingExplanation(
   >;
   return details[code] ?? "";
 }
+
+export interface ErrorMessageStrings {
+  aiTimeout: string;
+  aiRateLimit: string;
+  aiBusy: string;
+  rateLimited: string;
+  generic: string;
+}
+
+/**
+ * Maps server error codes to localized messages without leaking internal codes.
+ */
+export function mapApiErrorCode(
+  code: string | undefined,
+  serverDetail: string | undefined,
+  strings: ErrorMessageStrings,
+): string {
+  if (code === "ai_timeout") return strings.aiTimeout;
+  if (code === "ai_rate_limited") return strings.aiRateLimit;
+  if (code === "ai_busy") return strings.aiBusy;
+  if (code === "ai_unavailable") return strings.generic;
+  if (code === "rate_limited") return strings.rateLimited;
+  if (typeof serverDetail === "string" && serverDetail.trim().length > 0) {
+    return serverDetail;
+  }
+  return strings.generic;
+}
+
+/**
+ * Translates known document_kind values and falls back to unknownDoc for missing/"other".
+ */
+export function formatDocumentKind(
+  kind: string | null | undefined,
+  language: Language = "en",
+): string {
+  const verdictStrings = getMessages(language).verdict;
+  const trimmed = typeof kind === "string" ? kind.trim() : "";
+  if (!trimmed) {
+    return verdictStrings.unknownDoc;
+  }
+  const normalized = trimmed.toLowerCase();
+  if (normalized === "kfs") return verdictStrings.docKinds.kfs;
+  if (normalized === "sanction letter") {
+    return verdictStrings.docKinds.sanctionLetter;
+  }
+  if (normalized === "loan app offer") {
+    return verdictStrings.docKinds.loanAppOffer;
+  }
+  if (normalized === "other") return verdictStrings.unknownDoc;
+  return trimmed;
+}
+
+/**
+ * Drops empty assistant turns, trims each message to 2000 chars, and keeps the last 20.
+ */
+export function buildCoachRequestMessages(
+  priorTurns: ReadonlyArray<{ role: "user" | "assistant"; text: string }>,
+  nextUserText: string,
+): Array<{ role: "user" | "assistant"; text: string }> {
+  return [
+    ...priorTurns.filter(
+      (message) =>
+        message.role !== "assistant" || message.text.trim().length > 0,
+    ),
+    { role: "user" as const, text: nextUserText },
+  ]
+    .map((message) => ({ role: message.role, text: message.text.slice(0, 2000) }))
+    .slice(-20);
+}

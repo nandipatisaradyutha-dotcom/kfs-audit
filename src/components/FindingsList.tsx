@@ -98,7 +98,7 @@ export function FindingsList({ language, findings }: FindingsListProps) {
                 }`}
               >
                 <span className="break-words">{btn.label}</span>
-                <span className="tabular-nums shrink-0 opacity-85">
+                <span className="tabular-nums shrink-0">
                   ({counts[btn.key]})
                 </span>
               </button>

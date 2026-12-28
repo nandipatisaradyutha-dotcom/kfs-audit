@@ -579,9 +579,10 @@ describe("POST /api/coach", () => {
     await res.text();
     expect(coach).toHaveBeenCalledTimes(1);
     const sent = coach.mock.calls[0][0] as Array<{ role: string; text: string }>;
-    expect(sent).toHaveLength(10);
-    expect(sent[0].text).toContain("Msg 5 ");
-    expect(sent[9].text).toContain("Msg 14 ");
+    expect(sent).toHaveLength(9);
+    expect(sent[0].role).toBe("user");
+    expect(sent[0].text).toContain("Msg 6 ");
+    expect(sent[8].text).toContain("Msg 14 ");
     for (const msg of sent) {
       expect(msg.text).toContain("[PHONE]");
       expect(msg.text).toContain("[PAN]");

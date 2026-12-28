@@ -5,6 +5,7 @@ import {
   AI_BUSY_MESSAGE,
   AI_RATE_LIMITED_MESSAGE,
   AI_TIMEOUT_MESSAGE,
+  AI_UNAVAILABLE_MESSAGE,
   EXPLANATION_RESPONSE_SCHEMA,
   GeminiError,
   LOAN_TERMS_RESPONSE_SCHEMA,
@@ -16,6 +17,8 @@ import {
   COACH_ROLEPLAY_TEMPLATE,
   EXTRACT,
   EXPLAIN_TEMPLATE,
+  buildCoachPrompt,
+  buildExplainPrompt,
 } from "../server/prompts.ts";
 import { audit } from "../server/audit.ts";
 import { SAMPLE_TERMS } from "../server/samples.ts";
@@ -41,6 +44,23 @@ describe("system prompts", () => {
     expect(COACH_ROLEPLAY_TEMPLATE).toContain("borrower can practise asking questions before signing.");
     expect(COACH_ROLEPLAY_TEMPLATE).toContain("Keep replies under about 120 words, in plain text without Markdown symbols.");
     expect(COACH_ROLEPLAY_TEMPLATE).toContain('starting with "Coach tip:" translated into {language}');
+  });
+
+  it("inserts literal $& characters in lender_name without treating them as replacement patterns", () => {
+    const audited = audit({
+      ...SAMPLE_TERMS.fair,
+      lender_name: "Alpha $& Beta Bank",
+    });
+
+    const askPrompt = buildCoachPrompt("ask", "en", audited);
+    expect(askPrompt).toContain('"lender_name":"Alpha $& Beta Bank"');
+    expect(askPrompt).not.toContain('"lender_name":"Alpha {audit} Beta Bank"');
+
+    const roleplayPrompt = buildCoachPrompt("roleplay", "hi", audited);
+    expect(roleplayPrompt).toContain('"lender_name":"Alpha $& Beta Bank"');
+    expect(roleplayPrompt).toContain("Hindi (Devanagari script)");
+
+    expect(buildExplainPrompt("te")).toContain("Telugu (Telugu script)");
   });
 });
 
@@ -288,5 +308,67 @@ describe("createGeminiService (mocked client)", () => {
     expect(geminiErr.status).toBe(503);
     expect(geminiErr.detail).toBe(AI_BUSY_MESSAGE);
     expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws ai_unavailable when coach stream finishes without non-empty text", async () => {
+    for (const chunks of [[], ["", "   \n  "]]) {
+      const generateContentStream = vi.fn().mockImplementation(async () => ({
+        async *[Symbol.asyncIterator]() {
+          for (const text of chunks) {
+            yield { text };
+          }
+        },
+      }));
+      const client: GeminiClientLike = {
+        models: { generateContent: vi.fn(), generateContentStream },
+      };
+
+      const service = createGeminiService({ client, timeoutMs: 1000 });
+      let caught: unknown;
+      try {
+        for await (const _chunk of service.coach(
+          [{ role: "user", text: "Hello" }],
+          null,
+          "ask",
+          "en",
+        )) {
+          // consume stream
+        }
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBeInstanceOf(GeminiError);
+      const geminiErr = caught as GeminiError;
+      expect(geminiErr.code).toBe("ai_unavailable");
+      expect(geminiErr.status).toBe(502);
+      expect(geminiErr.detail).toBe(AI_UNAVAILABLE_MESSAGE);
+    }
+  });
+
+  it("does not throw ai_unavailable when caller aborts an empty coach stream", async () => {
+    const controller = new AbortController();
+    const generateContentStream = vi.fn().mockImplementation(async () => ({
+      async *[Symbol.asyncIterator]() {
+        controller.abort();
+      },
+    }));
+    const client: GeminiClientLike = {
+      models: { generateContent: vi.fn(), generateContentStream },
+    };
+
+    const service = createGeminiService({ client, timeoutMs: 1000 });
+    const received: string[] = [];
+    for await (const chunk of service.coach(
+      [{ role: "user", text: "Hello" }],
+      null,
+      "ask",
+      "en",
+      { signal: controller.signal },
+    )) {
+      received.push(chunk);
+    }
+
+    expect(received).toEqual([]);
   });
 });

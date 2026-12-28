@@ -8,9 +8,11 @@ import type { LoanTerms } from "./schemas.ts";
 
 const REDACTION_PATTERNS: ReadonlyArray<{ label: string; regex: RegExp }> = [
   { label: "[EMAIL]", regex: /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g },
-  { label: "[PAN]", regex: /\b[A-Z]{5}[0-9]{4}[A-Z]\b/g },
+  { label: "[PAN]", regex: /\b[A-Z]{5}[0-9]{4}[A-Z]\b/gi },
   { label: "[CARD]", regex: /\b(?:[0-9]{4}[ -]?){3}[0-9]{4}\b/g },
   { label: "[AADHAAR]", regex: /\b[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}\b/g },
+  { label: "[PHONE]", regex: /(?<![\w+])(?:\+91[ -]?|91-|0)[6-9][0-9]{4}[ -]?[0-9]{5}\b/g },
+  { label: "[PHONE]", regex: /(?<=\b(?:phone|mobile|mob|tel|telephone|call|contact|whatsapp|helpline|sms)\b[^\n0-9]{0,20})[6-9][0-9]{4}[ -][0-9]{5}\b/gi },
   { label: "[PHONE]", regex: /(?<!\w)(?:\+91[ -]?|0)?[6-9][0-9]{9}\b/g },
   { label: "[ACCOUNT]", regex: /\b[0-9]{9,18}\b/g },
 ];
@@ -61,6 +63,9 @@ export function maskLoanTerms(terms: LoanTerms): {
   const maskedTerms: LoanTerms = {
     ...terms,
     lender_name: maskOptional(terms.lender_name, acc),
+    document_kind: maskOptional(terms.document_kind, acc),
+    loan_type: maskOptional(terms.loan_type, acc),
+    rate_type: maskOptional(terms.rate_type, acc),
     penal_charges: maskOptional(terms.penal_charges, acc),
     foreclosure_charges: maskOptional(terms.foreclosure_charges, acc),
     grievance_contact: maskOptional(terms.grievance_contact, acc),

@@ -9,10 +9,12 @@ describe("mask", () => {
     expect(res.count).toBe(1);
   });
 
-  it("masks PAN numbers", () => {
-    const res = mask("PAN: ABCDE1234F");
-    expect(res.masked).toBe("PAN: [PAN]");
-    expect(res.count).toBe(1);
+  it("masks PAN numbers case-insensitively", () => {
+    for (const pan of ["ABCDE1234F", "abcde1234f", "AbCdE1234f"]) {
+      const res = mask(`PAN: ${pan}`);
+      expect(res.masked).toBe("PAN: [PAN]");
+      expect(res.count).toBe(1);
+    }
   });
 
   it("masks 16-digit card numbers as [CARD], not [AADHAAR]", () => {
@@ -41,15 +43,27 @@ describe("mask", () => {
     }
   });
 
-  it("masks Indian phone numbers", () => {
+  it("masks Indian phone numbers including spaced and hyphenated forms", () => {
     for (const phone of [
       "9876543210",
       "09876543210",
       "+91 9876543210",
       "+91-9876543210",
+      "+91 98765 43210",
+      "+91-98765-43210",
+      "098765 43210",
+      "91-98765 43210",
+      "98765 43210",
+      "98765-43210",
     ]) {
       const res = mask(`Call ${phone}`);
-      expect(res.masked).toBe("Call [PHONE]");
+      expect(res.masked, `failed for ${phone}`).toBe("Call [PHONE]");
+      expect(res.count, `count failed for ${phone}`).toBe(1);
+    }
+
+    for (const label of ["Phone:", "Mobile:", "Contact", "WhatsApp", "SMS"]) {
+      const res = mask(`${label} 98765 43210`);
+      expect(res.masked, `failed for ${label}`).toBe(`${label} [PHONE]`);
       expect(res.count).toBe(1);
     }
   });
@@ -60,11 +74,16 @@ describe("mask", () => {
     expect(res.count).toBe(1);
   });
 
-  it("leaves normal Indian formatted amounts like 3,00,000 unchanged", () => {
-    const input = "Sanctioned loan amount: Rs 3,00,000 and EMI Rs 9,893";
-    const res = mask(input);
-    expect(res.masked).toBe(input);
-    expect(res.count).toBe(0);
+  it("leaves normal Indian formatted amounts and EMI/Loan number pairs unchanged", () => {
+    for (const input of [
+      "Sanctioned loan amount: Rs 3,00,000 and EMI Rs 9,893",
+      "EMI 85000 10500 60000",
+      "Loan 85000 10500",
+    ]) {
+      const res = mask(input);
+      expect(res.masked).toBe(input);
+      expect(res.count).toBe(0);
+    }
   });
 
   it("masks sensitive identifiers across sample documents", () => {
@@ -86,14 +105,20 @@ describe("mask", () => {
 });
 
 describe("maskLoanTerms", () => {
-  it("masks free-text fields and charge names", () => {
+  it("masks free-text fields including document_kind, loan_type, rate_type, and charge names", () => {
     const { terms, count } = maskLoanTerms({
       ...SAMPLE_TERMS.fair,
+      document_kind: "KFS for abcde1234f",
+      loan_type: "Personal loan phone 98765 43210",
+      rate_type: "Fixed ref 123456789012",
       other_upfront_charges: [{ name: "Fee paid to 9876543210", amount: 500 }],
     });
 
+    expect(terms.document_kind).toBe("KFS for [PAN]");
+    expect(terms.loan_type).toBe("Personal loan phone [PHONE]");
+    expect(terms.rate_type).toBe("Fixed ref [ACCOUNT]");
     expect(terms.grievance_contact).toBe("Ms A. Example, [EMAIL]");
     expect(terms.other_upfront_charges[0].name).toBe("Fee paid to [PHONE]");
-    expect(count).toBe(2);
+    expect(count).toBe(5);
   });
 });

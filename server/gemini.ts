@@ -538,13 +538,21 @@ export function createGeminiService(options: {
       );
 
       const iterator = stream[Symbol.asyncIterator]();
+      let hasNonEmptyText = false;
       while (true) {
         const next = await scope.raceWithAbort(iterator.next());
         if (next.done) break;
         const delta = next.value?.text;
         if (typeof delta === "string" && delta.length > 0) {
+          if (delta.trim().length > 0) {
+            hasNonEmptyText = true;
+          }
           yield delta;
         }
+      }
+
+      if (!hasNonEmptyText && !(scope.callerAborted() && !scope.timedOut())) {
+        throw new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502);
       }
     } catch (err) {
       if (scope.callerAborted() && !scope.timedOut()) {

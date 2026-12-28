@@ -74,7 +74,7 @@ Audit (JSON):
 {audit}`;
 
 export function buildExplainPrompt(language: Language): string {
-  return EXPLAIN_TEMPLATE.replace("{language}", LANGUAGE_NAMES[language]);
+  return EXPLAIN_TEMPLATE.replace("{language}", () => LANGUAGE_NAMES[language]);
 }
 
 export function buildCoachPrompt(
@@ -89,6 +89,6 @@ export function buildCoachPrompt(
     ? JSON.stringify(auditResult)
     : "null (no loan document audited yet)";
   return template
-    .replaceAll("{language}", languageName)
-    .replace("{audit}", auditJson);
+    .replaceAll("{language}", () => languageName)
+    .replace("{audit}", () => auditJson);
 }

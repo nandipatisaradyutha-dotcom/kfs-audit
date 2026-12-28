@@ -165,6 +165,8 @@ export function AuditInputCard({
               id="kfs-photo-input"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/*"
+              aria-label={t.input.choosePhoto}
+              tabIndex={-1}
               className="sr-only"
               onChange={(e) => {
                 const file = e.target.files?.[0];

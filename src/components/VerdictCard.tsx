@@ -7,7 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getMessages } from "../i18n/index.ts";
-import { fillTemplate } from "../lib/format.ts";
+import { fillTemplate, formatDocumentKind } from "../lib/format.ts";
 import type { AuditResult, Language } from "../types.ts";
 import { GuillocheBand } from "./GuillocheBand.tsx";
 
@@ -43,7 +43,7 @@ export function VerdictCard({
       : AlertTriangle;
 
   const lenderName = terms.lender_name || t.verdict.unknownLender;
-  const docKind = terms.document_kind || t.verdict.unknownDoc;
+  const docKind = formatDocumentKind(terms.document_kind, language);
 
   const maskedText =
     maskedItems === 1
@@ -64,13 +64,13 @@ export function VerdictCard({
               <Icon aria-hidden="true" className="h-7 w-7" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2
+              <h1
                 ref={headingRef}
                 tabIndex={-1}
                 className="break-words text-2xl font-bold leading-snug outline-none sm:text-3xl"
               >
                 {t.verdict[verdict]}
-              </h2>
+              </h1>
               <p className="mt-0.5 break-words text-sm font-semibold leading-snug opacity-95">
                 {lenderName} · {docKind}
               </p>

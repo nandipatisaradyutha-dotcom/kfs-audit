@@ -6,59 +6,36 @@ This document describes the deployed architecture, request flow, APR calculation
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Browser (React + TypeScript)"]
-    UI["UI (English / Hindi / Telugu)\nNo API key, no storage"]
-    Cover["Image Prep & Cover Canvas\nMax 1600 px JPEG (0.82)\nSolid black covers burned in"]
-    SSEClient["Fetch + ReadableStream\nSSE Coach Client"]
-    UI --> Cover
-    UI --> SSEClient
+  subgraph B["Browser"]
+    UI["Web app<br/>English, Hindi, Telugu"]
+    CV["Photo cover tool<br/>covers burned into image"]
   end
-
-  subgraph Server["Node.js Server (Google Cloud Run · AI Studio Starter Tier)"]
-    Headers["Security Headers\n(Prod CSP, nosniff, no-referrer,\nPermissions-Policy, no-store)"]
-    RL["Per-IP Rate Limiter\n(/api/*, sliding window)"]
-    Static["Static Assets (dist/)\n& GET /health"]
-    SamplesAPI["GET /api/samples"]
-    AuditAPI["POST /api/audit\nValidate MIME, 4 MB & magic bytes\nCheck saved-samples.json"]
-    ExplainAPI["POST /api/explain\nRe-run audit rules\nCheck saved English explanation"]
-    CoachAPI["POST /api/coach\nMask chat, slice last 10\nSSE stream + disconnect abort"]
-    Mask["redact.ts\nMask EMAIL, PAN, CARD,\nAADHAAR, PHONE, ACCOUNT"]
-    Rules["apr.ts + audit.ts\nDeterministic EMI, IRR,\nTrue APR & Verdict"]
-    Secret["AI Studio Server Secret\nGEMINI_API_KEY (env)"]
-
-    Headers --> Static
-    Headers --> RL
-    RL --> SamplesAPI
-    RL --> AuditAPI
-    RL --> ExplainAPI
-    RL --> CoachAPI
-    AuditAPI --> Mask
-    Mask --> Rules
-    ExplainAPI --> Rules
-    CoachAPI --> Mask
+  subgraph S["Node.js server on Google Cloud Run (AI Studio, Starter Tier)"]
+    RL["Rate limiter<br/>every /api request"]
+    MK["Request checks<br/>personal numbers in text masked"]
+    SV["Saved Gemini 4 results<br/>three fictional samples"]
+    RU["APR maths and audit rules<br/>plain TypeScript, no AI"]
+    KEY["GEMINI_API_KEY<br/>server secret"]
   end
-
-  subgraph Gemini["Gemini 4 API (gemini-4-hydrogen)"]
-    Extract["generateContent\nEXTRACT + LoanTerms schema\nthinkingLevel: LOW · 45s timeout"]
-    Explain["generateContent\nEXPLAIN + Explanation schema\nthinkingLevel: LOW · 45s timeout"]
-    Coach["generateContentStream\nASK / ROLEPLAY prompt\nthinkingLevel: LOW · 45s timeout"]
+  subgraph G["Gemini 4 API (gemini-4-hydrogen)"]
+    EX["Read document<br/>photo or text to JSON"]
+    XP["Explain the audit"]
+    CO["Loan coach<br/>streamed replies"]
   end
-
-  UI -->|"GET /health"| Headers
-  UI -->|"GET /api/samples"| Headers
-  Cover -->|"POST /api/audit (multipart)"| Headers
-  UI -->|"POST /api/explain (JSON)"| Headers
-  SSEClient -->|"POST /api/coach (JSON)"| Headers
-
-  AuditAPI -->|"Masked text / covered photo"| Extract
-  Extract -->|"Structured JSON → maskLoanTerms"| Rules
-  ExplainAPI -->|"Recomputed AuditResult"| Explain
-  CoachAPI -->|"Last 10 masked messages"| Coach
-  Coach -.->|"SSE delta / done / error"| SSEClient
-
-  Secret -.->|"Server-side auth only"| Extract
-  Secret -.->|"Server-side auth only"| Explain
-  Secret -.->|"Server-side auth only"| Coach
+  UI --> RL
+  UI --> CV
+  CV --> RL
+  RL --> MK
+  MK --> SV
+  SV --> RU
+  MK --> EX
+  EX -->|loan terms| RU
+  RU -->|verdict and figures| UI
+  RU --> XP
+  MK --> CO
+  XP --> UI
+  CO --> UI
+  KEY -.-> G
 ```
 
 ## Request Flow

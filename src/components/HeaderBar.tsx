@@ -22,9 +22,17 @@ export function HeaderBar({
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
         <a
           href="#top"
-          className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-[var(--ink)] sm:text-xl"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold tracking-tight sm:text-xl"
         >
-          {t.brand}
+          <img
+            src="/favicon.svg"
+            alt=""
+            className="h-8 w-8 shrink-0 sm:h-9 sm:w-9"
+          />
+          <span>
+            <span className="text-[var(--ink)]">KFS</span>{" "}
+            <span className="text-[#5B3FD6] dark:text-[#FFB81C]">Audit</span>
+          </span>
         </a>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -40,7 +48,7 @@ export function HeaderBar({
               id="kfs-language-select"
               value={language}
               onChange={(e) => onLanguageChange(e.target.value as Language)}
-              className="min-h-11 max-w-[140px] cursor-pointer appearance-none rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] py-2 pl-8 pr-6 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] sm:max-w-none sm:pr-7"
+              className="min-h-11 max-w-[128px] cursor-pointer appearance-none rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] py-2 pl-8 pr-5 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] sm:max-w-none sm:pr-7"
             >
               <option value="en">{t.language.en}</option>
               <option value="hi">{t.language.hi}</option>

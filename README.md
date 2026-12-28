@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" alt="KFS Audit" width="96" height="96">
+
 # KFS Audit
 
 Know the true cost of a loan before you sign.

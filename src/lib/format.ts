@@ -169,3 +169,19 @@ export function buildCoachRequestMessages(
     .map((message) => ({ role: message.role, text: message.text.slice(0, 2000) }))
     .slice(-20);
 }
+
+/**
+ * Returns true when text, trimmed and with CRLF normalised to LF,
+ * matches any provided built-in sample text.
+ */
+export function isMatchingSampleText(
+  text: string,
+  sampleTexts: ReadonlyArray<string>,
+): boolean {
+  const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+  if (normalized.length === 0) return false;
+  return sampleTexts.some(
+    (sample) =>
+      sample.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim() === normalized,
+  );
+}

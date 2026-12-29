@@ -1,0 +1,65 @@
+[
+  {
+    "context": "red_flag",
+    "mode": "ask",
+    "language": "en",
+    "question": "Why is the true cost higher than the interest rate?",
+    "answer": "The true cost is higher because of the heavy upfront fees deducted before you even get the money.\n\nHere is how it adds up on your ₹50,000 loan:\n1. Upfront fees are ₹7,499 (₹5,000 processing fee, ₹1,500 insurance, and ₹999 platform fee). That is 15% of the loan.\n2. You actually receive only ₹42,501 in hand.\n3. You still have to pay interest and EMIs (₹8,926 a month for 6 months) on the full ₹50,000, totaling ₹53,556.\n\nSo your total cost is ₹11,055. When you include these fees, your true APR jumps from the stated 24% to 84.41%. You can ask the lender to explain these charges in writing."
+  },
+  {
+    "context": "red_flag",
+    "mode": "ask",
+    "language": "en",
+    "question": "Which upfront fees should I ask the lender about?",
+    "answer": "Your loan offer has ₹7,499 in total upfront fees, which is 15% of the ₹50,000 loan amount. You should ask RupeeLeaf Demo App about these three charges:\n\n1. Processing fee (₹5,000): Ask why it is so high and if it can be reduced.\n2. Insurance charges (₹1,500): Ask if this insurance is optional, and request the policy details.\n3. Platform fee (₹999): Ask what this fee covers.\n\nBecause these fees are deducted upfront, you will only receive ₹42,501 in hand. Ask the lender to confirm all charges in writing before you agree."
+  },
+  {
+    "context": "red_flag",
+    "mode": "ask",
+    "language": "en",
+    "question": "What key details are missing from this document?",
+    "answer": "According to the audit of your RupeeLeaf Demo App offer, these key details are missing from the document:\n\n1. Cooling-off period: It does not mention how many days you have to cancel the loan without penalty if you change your mind.\n2. Grievance contact: There is no contact information listed for where to complain if you face an issue.\n3. Interest rate type: It does not say whether the interest rate is fixed or floating.\n4. Foreclosure charges: It does not mention the fee for closing the loan early.\n\nYou can ask the lender to confirm all of these details in writing before you decide."
+  },
+  {
+    "context": "red_flag",
+    "mode": "ask",
+    "language": "en",
+    "question": "How should I compare this offer with a bank loan?",
+    "answer": "To compare this offer with a bank loan, check these four points:\n\n1. True APR: This offer states 24%, but its true APR is 84.41%. Ask the bank for its Key Fact Statement and compare its APR against 84.41%.\n2. Total cost: You receive ₹42,501 in hand and repay ₹53,556, costing ₹11,055 over 6 months. Compare this with the bank's net amount and total repayment.\n3. Upfront fees: ₹7,499 (15%) is deducted upfront here. Compare this with the bank's processing and insurance fees.\n4. Missing details: This offer lacks cooling-off days and a grievance contact, and charges ₹500 per day for late payment. Check if the bank lists these clearly."
+  },
+  {
+    "context": "red_flag",
+    "mode": "roleplay",
+    "language": "en",
+    "question": "Can you explain all the fees on this loan?",
+    "answer": "Of course! There is just a standard processing fee, a platform fee to handle the instant app disbursement, and an insurance charge included for your protection. These are simply deducted upfront from the ₹50,000 loan amount, so you don't have to pay anything out of pocket before receiving your money. If you're ready to go ahead, everything is clearly processed in the app.\n\nCoach tip: Ask for the exact rupee amount of every single upfront fee, the total deducted, and the net amount that will actually hit your bank account."
+  },
+  {
+    "context": "red_flag",
+    "mode": "roleplay",
+    "language": "en",
+    "question": "What is the exact APR including all charges?",
+    "answer": "At RupeeLeaf Demo App, our offer document states an APR of 24%. However, since you are asking for the exact figure including all upfront charges—which total ₹7,499 across the processing fee, insurance, and platform fee—the true APR comes out to 84.41% on your net disbursed amount of ₹42,501. Your total cost of borrowing over the 6 months will be ₹11,055.\n\nCoach tip: Follow up by asking them to send a revised Key Fact Statement in writing showing that 84.41% true APR and breaking down every fee."
+  },
+  {
+    "context": "general",
+    "mode": "ask",
+    "language": "en",
+    "question": "How is true APR different from the interest rate?",
+    "answer": "The interest rate is just the basic cost of borrowing the loan amount, shown as a yearly percentage.\n\nTrue APR (Annual Percentage Rate) shows the total yearly cost of your loan. It includes the interest rate plus other mandatory charges, such as processing fees, documentation fees, or insurance.\n\nBecause of these extra fees, the true APR is usually higher than the interest rate. Looking at the true APR helps you compare different loan offers fairly, since a loan with a low interest rate might still be expensive if it has high upfront fees.\n\nTo see the exact interest rate and APR for your own loan, check your Key Fact Statement (KFS) or loan document."
+  },
+  {
+    "context": "general",
+    "mode": "ask",
+    "language": "en",
+    "question": "How can I spot a loan-app scam?",
+    "answer": "Watch out for these common red flags of a loan-app scam:\n\n1. The app asks for access to your contacts, photos, or call logs.\n2. They demand an upfront fee or deposit before sending the loan.\n3. You do not get a clear Key Fact Statement (KFS) showing all fees and the total cost.\n4. The lender has no official website, physical address, or clear company name.\n5. They rush you to decide immediately or ask you to repay into a personal UPI account.\n6. Money appears in your account without you applying, followed by threats to pay back more.\n\nBefore borrowing, you can always check the lender's details on RBI's website."
+  },
+  {
+    "context": "general",
+    "mode": "ask",
+    "language": "en",
+    "question": "What can I do if recovery agents harass me?",
+    "answer": "If recovery agents are harassing you, here are simple steps you can take:\n\n1. Keep proof: Save call logs, messages, emails, and any screenshots of threats or abusive language.\n2. Complain to the lender in writing: Email the lender's customer care or grievance officer with your proof and ask them to stop the harassment.\n3. Escalate if needed: If the lender does not fix the issue, you can file a complaint on the RBI's website (the Ombudsman portal).\n4. Contact the police: If anyone threatens your safety, visits unlawfully, or uses abusive language, go to your nearest police station or call the cybercrime helpline if it is happening online.\n\nSince you haven't uploaded a loan document, I cannot check who your lender is. You can also check RBI's website for your exact rights regarding recovery agents."
+  }
+]

@@ -69,6 +69,7 @@ export interface Explanation {
 export interface HealthInfo {
   status: string;
   model: string;
+  backup_model?: string;
   fake: boolean;
 }
 

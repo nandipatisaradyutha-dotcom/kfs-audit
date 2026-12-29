@@ -11,6 +11,7 @@ import {
 import { getMessages } from "../i18n/index.ts";
 import { fillTemplate } from "../lib/format.ts";
 import type { Explanation, Language } from "../types.ts";
+import { ScanOverlay } from "./ScanOverlay.tsx";
 
 interface ExplanationCardProps {
   language: Language;
@@ -85,17 +86,18 @@ export function ExplanationCard({
   return (
     <section
       aria-labelledby="explain-heading"
-      className="sheet-surface rounded-2xl border border-[var(--border)] p-4 sm:p-6"
+      className="sheet-surface rounded-[20px] border border-[var(--border)] p-5 lg:p-8"
     >
+      {isLoading && <ScanOverlay active mode="once" />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h3
+          <h2
             id="explain-heading"
-            className="break-words text-lg font-bold text-[var(--ink)]"
+            className="font-display card-title break-words text-[var(--ink)]"
           >
             {t.explain.heading}
-          </h3>
-          <p className="mt-1 break-words text-sm leading-relaxed text-[var(--ink-muted)]">
+          </h2>
+          <p className="mt-1.5 break-words text-sm leading-relaxed text-[var(--ink-muted)]">
             {t.explain.subheading}
           </p>
         </div>
@@ -104,7 +106,7 @@ export function ExplanationCard({
           type="button"
           onClick={onExplain}
           disabled={isLoading}
-          className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-center text-sm font-bold leading-snug text-white transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-65 sm:w-auto sm:shrink-0"
+          className="btn-luxury btn-luxury-secondary inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] px-5 py-2.5 text-center text-sm font-semibold leading-snug disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:shrink-0"
         >
           {isLoading ? (
             <>
@@ -127,7 +129,7 @@ export function ExplanationCard({
       </div>
 
       {languageChangedAfterFetch && (
-        <p className="mt-3 break-words rounded-lg bg-[var(--marigold-soft)] px-3 py-2 text-xs font-semibold leading-relaxed text-[var(--ink)]">
+        <p className="mt-3 break-words rounded-[12px] bg-[var(--marigold-soft)] px-3.5 py-2.5 text-[13px] font-semibold leading-relaxed text-[var(--ink)]">
           {t.explain.refreshNote}
         </p>
       )}
@@ -149,7 +151,7 @@ export function ExplanationCard({
             type="button"
             onClick={onExplain}
             disabled={isLoading}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--danger)] px-4 py-2 text-center text-sm font-semibold leading-snug text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] bg-[var(--danger)] px-4 py-2 text-center text-sm font-semibold leading-snug text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{t.errors.tryAgain}</span>
@@ -160,7 +162,7 @@ export function ExplanationCard({
       {explanation && (
         <div
           aria-live="polite"
-          className="reveal-fade mt-5 space-y-5 border-t border-[var(--border)] pt-5"
+          className="reveal-fade hairline-divider mt-5 space-y-5 pt-5"
         >
           {explanation.saved && (
             <p className="inline-flex items-start gap-2 text-sm font-semibold leading-snug text-[var(--primary-link)]">
@@ -172,7 +174,7 @@ export function ExplanationCard({
             </p>
           )}
 
-          <p className="break-words text-base leading-relaxed text-[var(--ink)]">
+          <p className="break-words text-base leading-[1.6] text-[var(--ink)]">
             {explanation.summary}
           </p>
 
@@ -180,10 +182,10 @@ export function ExplanationCard({
             explanation.worth_checking.length > 0) && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {explanation.looks_fair.length > 0 && (
-                <div className="rounded-xl bg-[var(--safe-soft)] p-4">
-                  <h4 className="break-words text-sm font-bold text-[var(--safe-ink)]">
+                <div className="rounded-[12px] border border-[var(--safe)]/35 bg-[var(--safe-soft)] p-4">
+                  <h3 className="break-words text-sm font-semibold text-[var(--safe-ink)]">
                     {t.explain.looksFair}
-                  </h4>
+                  </h3>
                   <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-[var(--ink)]">
                     {explanation.looks_fair.map((item, idx) => (
                       <li key={idx} className="break-words">
@@ -195,10 +197,10 @@ export function ExplanationCard({
               )}
 
               {explanation.worth_checking.length > 0 && (
-                <div className="rounded-xl bg-[var(--marigold-soft)] p-4">
-                  <h4 className="break-words text-sm font-bold text-[var(--marigold-ink)]">
+                <div className="rounded-[12px] border border-[var(--marigold)]/35 bg-[var(--marigold-soft)] p-4">
+                  <h3 className="break-words text-sm font-semibold text-[var(--marigold-ink)]">
                     {t.explain.worthChecking}
-                  </h4>
+                  </h3>
                   <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-[var(--ink)]">
                     {explanation.worth_checking.map((item, idx) => (
                       <li key={idx} className="break-words">
@@ -212,13 +214,13 @@ export function ExplanationCard({
           )}
 
           {explanation.questions_for_lender.length > 0 && (
-            <div className="space-y-3 border-t border-[var(--border)] pt-4">
+            <div className="hairline-divider space-y-3 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <h4 className="break-words text-sm font-bold text-[var(--ink)]">
+                  <h3 className="break-words text-sm font-semibold text-[var(--ink)]">
                     {t.explain.questionsHeading}
-                  </h4>
-                  <p className="break-words text-xs leading-relaxed text-[var(--ink-muted)]">
+                  </h3>
+                  <p className="break-words text-[13px] leading-relaxed text-[var(--ink-muted)]">
                     {t.explain.questionsHint}
                   </p>
                 </div>
@@ -233,7 +235,7 @@ export function ExplanationCard({
                         .join("\n"),
                     )
                   }
-                  className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold leading-snug text-[var(--ink)] transition-colors hover:bg-[var(--primary-soft)]"
+                  className="btn-luxury btn-luxury-secondary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] px-4 py-2 text-[13px] font-semibold leading-snug"
                 >
                   {copiedKey === "all" ? (
                     <>
@@ -256,10 +258,10 @@ export function ExplanationCard({
                   return (
                     <li
                       key={idx}
-                      className={`flex flex-col gap-2 rounded-xl border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between ${
+                      className={`flex flex-col gap-2 rounded-[12px] border p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
                         isChecked
-                          ? "border-[var(--border)] bg-[var(--surface-subtle)]"
-                          : "border-[var(--border)] bg-[var(--surface)]"
+                          ? "border-[var(--border)] bg-[var(--surface-subtle)]/70"
+                          : "border-[var(--border)] bg-[var(--surface)]/80"
                       }`}
                     >
                       <label className="flex min-h-11 flex-1 cursor-pointer items-start gap-3">
@@ -284,7 +286,7 @@ export function ExplanationCard({
                         type="button"
                         onClick={() => void copyText(key, question)}
                         aria-label={`${t.explain.copyOne} ${idx + 1}`}
-                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 self-end rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold leading-snug text-[var(--ink)] transition-colors hover:bg-[var(--primary-soft)] sm:self-center"
+                        className="btn-luxury btn-luxury-secondary inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 self-end rounded-[12px] px-3.5 py-2 text-[13px] font-semibold leading-snug sm:self-center"
                       >
                         {copiedKey === key ? (
                           <>

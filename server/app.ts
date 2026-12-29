@@ -30,6 +30,11 @@ import { mask } from "./redact.ts";
 import { SAMPLES } from "./samples.ts";
 import { sanitizeAndMaskLoanTerms } from "./sanitize.ts";
 import {
+  findSavedCoachAnswer,
+  loadSavedCoach,
+  type SavedCoachEntry,
+} from "./savedCoach.ts";
+import {
   isSampleKey,
   loadSavedSamples,
   type SavedSamplesStore,
@@ -126,6 +131,7 @@ export interface CreateAppOptions {
   gemini?: GeminiService;
   rateLimiter?: RateLimiter;
   getSavedSamples?: () => SavedSamplesStore;
+  getSavedCoach?: () => SavedCoachEntry[];
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -141,13 +147,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
       : createGeminiService({
           apiKey: config.geminiApiKey,
           model: config.geminiModel,
-          timeoutMs: config.geminiTimeoutMs,
+          backupModel: config.backupGeminiModel,
         }));
 
   const rateLimiter =
     options.rateLimiter ?? createRateLimiter(config.rateLimitPerMinute);
 
   const getSavedSamples = options.getSavedSamples ?? (() => loadSavedSamples());
+  const getSavedCoach = options.getSavedCoach ?? (() => loadSavedCoach());
 
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -183,6 +190,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     res.json({
       status: "ok",
       model: config.geminiModel,
+      backup_model: config.backupGeminiModel,
       fake: config.fakeGemini,
     });
   });
@@ -529,6 +537,33 @@ export function createApp(options: CreateAppOptions = {}): Express {
         error: "invalid_input",
         detail: "Audit a loan first to practise with the lender.",
       });
+      return;
+    }
+
+    const sampleKey = isSampleKey(body.sample) ? body.sample : null;
+    const savedCoachEntry = findSavedCoachAnswer({
+      entries: getSavedCoach(),
+      savedSamples: getSavedSamples(),
+      messages: maskedMessages,
+      mode,
+      language,
+      sampleKey,
+      recomputedAudit,
+    });
+
+    if (savedCoachEntry) {
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders();
+      if (!res.writableEnded) {
+        res.write(
+          `data: ${JSON.stringify({ delta: savedCoachEntry.answer, saved: true })}\n\n`,
+        );
+        res.write("event: done\ndata: {}\n\n");
+        res.end();
+      }
       return;
     }
 

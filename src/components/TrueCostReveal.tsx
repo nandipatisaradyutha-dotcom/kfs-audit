@@ -42,8 +42,8 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
     : 0;
   const hasGap =
     hasRateChart && baselineValue !== null && trueApr - baselineValue > 1.0;
-  const gapX = baselineWidth;
-  const gapWidth = hasGap ? Math.max(2, trueAprWidth - baselineWidth) : 0;
+  const gapX = baselineWidth + 2;
+  const gapWidth = hasGap ? Math.max(2, trueAprWidth - baselineWidth - 2) : 0;
 
   const trueBarFill =
     verdict === "RED_FLAG"
@@ -114,25 +114,25 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
   return (
     <section
       aria-labelledby="true-cost-heading"
-      className="sheet-surface rounded-2xl border border-[var(--border)] p-4 sm:p-6"
+      className="sheet-surface rounded-[20px] border border-[var(--border)] p-5 lg:p-8"
     >
-      <div className="flex flex-col gap-1">
-        <h3
+      <div className="flex flex-col gap-1.5">
+        <h2
           id="true-cost-heading"
-          className="break-words text-lg font-bold text-[var(--ink)] sm:text-xl"
+          className="font-display card-title break-words text-[var(--ink)]"
         >
           {t.trueCost.heading}
-        </h3>
+        </h2>
         <p className="break-words text-sm leading-relaxed text-[var(--ink-muted)]">
           {t.trueCost.subheading}
         </p>
       </div>
 
       {/* 1. Shared-scale rate comparison */}
-      <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-5">
-        <h4 className="break-words text-sm font-bold text-[var(--ink)]">
+      <div className="hairline-divider-diamond mt-5 space-y-3 pt-5">
+        <h3 className="break-words text-sm font-bold text-[var(--ink)]">
           {t.trueCost.rateSectionTitle}
-        </h4>
+        </h3>
 
         {!hasRateChart ? (
           <div className="rounded-xl bg-[var(--surface-subtle)] p-4 text-sm leading-relaxed text-[var(--ink-muted)]">
@@ -148,22 +148,28 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
               </p>
             )}
 
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 sm:p-4">
-              {baselineValue !== null && (
-                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                  <span className="break-words font-semibold text-[var(--ink)]">
+            <div className="rounded-[12px] bg-[var(--surface-subtle)]/80 p-4 sm:p-5">
+              {/* Headline comparison above bars */}
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                {baselineValue !== null && (
+                  <p className="tabular-nums break-words text-sm font-medium text-[var(--ink-muted)]">
                     {fillTemplate(
                       baselineIsApr
                         ? t.trueCost.statedLabel
                         : t.trueCost.statedInterestOnly,
                       { value: formatPercent(baselineValue, t) },
                     )}
-                  </span>
-                </div>
-              )}
+                  </p>
+                )}
+                <p className="tabular-nums break-words text-[28px] font-bold leading-tight text-[#D9BF8C] sm:text-[32px]">
+                  {fillTemplate(t.trueCost.trueLabel, {
+                    value: formatPercent(trueApr, t),
+                  })}
+                </p>
+              </div>
 
               <svg
-                viewBox={`0 0 ${SVG_WIDTH} ${baselineValue !== null ? 76 : 36}`}
+                viewBox={`0 0 ${SVG_WIDTH} ${baselineValue !== null ? 52 : 24}`}
                 className="block h-auto w-full"
                 role="img"
                 aria-label={
@@ -185,19 +191,19 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
                   <>
                     <rect
                       x="0"
-                      y="2"
+                      y="4"
                       width={BAR_MAX_X}
-                      height="24"
-                      rx="6"
+                      height="14"
+                      rx="7"
                       fill="var(--surface-muted)"
                     />
                     <rect
                       x="0"
-                      y="2"
+                      y="4"
                       width={baselineWidth}
-                      height="24"
-                      rx="6"
-                      fill="var(--primary)"
+                      height="14"
+                      rx="7"
+                      fill="#D9BF8C"
                       className="reveal-bar"
                     />
                   </>
@@ -205,43 +211,38 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
 
                 <rect
                   x="0"
-                  y={baselineValue !== null ? 42 : 4}
+                  y={baselineValue !== null ? 30 : 5}
                   width={BAR_MAX_X}
-                  height="26"
-                  rx="6"
+                  height="14"
+                  rx="7"
                   fill="var(--surface-muted)"
                 />
                 <rect
                   x="0"
-                  y={baselineValue !== null ? 42 : 4}
+                  y={baselineValue !== null ? 30 : 5}
                   width={hasGap ? baselineWidth : trueAprWidth}
-                  height="26"
-                  rx="6"
-                  fill={hasGap ? "var(--primary)" : trueBarFill}
+                  height="14"
+                  rx="7"
+                  fill={hasGap ? "#D9BF8C" : trueBarFill}
                   className="reveal-bar"
                 />
                 {hasGap && (
                   <rect
                     x={gapX}
-                    y={42}
+                    y={30}
                     width={gapWidth}
-                    height="26"
-                    rx="4"
+                    height="14"
+                    rx="7"
                     fill={trueBarFill}
                     className="reveal-bar-delay"
                   />
                 )}
               </svg>
 
-              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                <span className="tabular-nums break-words font-bold text-[var(--ink)]">
-                  {fillTemplate(t.trueCost.trueLabel, {
-                    value: formatPercent(trueApr, t),
-                  })}
-                </span>
-                {baselineValue !== null && (
+              {baselineValue !== null && (
+                <div className="mt-3 flex flex-wrap items-baseline justify-end gap-2">
                   <span
-                    className={`tabular-nums break-words text-xs font-bold ${
+                    className={`tabular-nums break-words text-[13px] font-semibold ${
                       hasGap
                         ? verdict === "RED_FLAG"
                           ? "text-[var(--danger-ink)]"
@@ -257,25 +258,25 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
                           gap: Math.abs(trueApr - baselineValue).toFixed(2),
                         })}
                   </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {baselineValue !== null && (
                 <button
                   type="button"
                   aria-pressed={activeRate === "stated"}
                   onClick={() => toggleRate("stated")}
-                  className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold leading-snug transition-colors ${
+                  className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-2 text-left text-[13px] font-semibold leading-snug ${
                     activeRate === "stated"
-                      ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+                      ? "border-[#D9BF8C] bg-[#2B2518] text-[#E8D3A8]"
+                      : "chip-luxury border-[var(--border-strong)]/60 bg-[var(--surface)]/80 text-[var(--ink)]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className="inline-block h-3 w-3 shrink-0 rounded-sm bg-[var(--primary)]"
+                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#D9BF8C]"
                   />
                   <span className="tabular-nums break-words">
                     {fillTemplate(
@@ -292,15 +293,15 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
                 type="button"
                 aria-pressed={activeRate === "trueApr"}
                 onClick={() => toggleRate("trueApr")}
-                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold leading-snug transition-colors ${
+                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-2 text-left text-[13px] font-semibold leading-snug ${
                   activeRate === "trueApr"
-                    ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+                    ? "border-[#D9BF8C] bg-[#2B2518] text-[#E8D3A8]"
+                    : "chip-luxury border-[var(--border-strong)]/60 bg-[var(--surface)]/80 text-[var(--ink)]"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`inline-block h-3 w-3 shrink-0 rounded-sm ${
+                  className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
                     verdict === "RED_FLAG"
                       ? "bg-[var(--danger)]"
                       : verdict === "FAIR"
@@ -320,13 +321,16 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
                   type="button"
                   aria-pressed={activeRate === "gap"}
                   onClick={() => toggleRate("gap")}
-                  className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold leading-snug transition-colors ${
+                  className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-2 text-left text-[13px] font-semibold leading-snug ${
                     activeRate === "gap"
-                      ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+                      ? "border-[#D9BF8C] bg-[#2B2518] text-[#E8D3A8]"
+                      : "chip-luxury border-[var(--border-strong)]/60 bg-[var(--surface)]/80 text-[var(--ink)]"
                   }`}
                 >
-                  <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <Info
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]"
+                  />
                   <span className="tabular-nums break-words">
                     {fillTemplate(t.trueCost.gapLabel, {
                       gap: (trueApr - baselineValue).toFixed(2),
@@ -339,7 +343,7 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
             {rateHelpText && (
               <div
                 aria-live="polite"
-                className="reveal-fade rounded-xl border border-[var(--border)] bg-[var(--primary-soft)] p-3.5 text-sm leading-relaxed text-[var(--ink)]"
+                className="reveal-fade rounded-[12px] border border-[var(--border)] bg-[var(--primary-soft)] p-3.5 text-sm leading-relaxed text-[var(--ink)]"
               >
                 {rateHelpText}
               </div>
@@ -349,10 +353,10 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
       </div>
 
       {/* 2. Where your money goes */}
-      <div className="mt-6 space-y-3 border-t border-[var(--border)] pt-5">
-        <h4 className="break-words text-sm font-bold text-[var(--ink)]">
+      <div className="hairline-divider-diamond mt-6 space-y-3 pt-5">
+        <h3 className="break-words text-sm font-bold text-[var(--ink)]">
           {t.trueCost.moneySectionTitle}
-        </h4>
+        </h3>
 
         {!hasMoneyChart ? (
           <div className="rounded-xl bg-[var(--surface-subtle)] p-4 text-sm leading-relaxed text-[var(--ink-muted)]">
@@ -360,8 +364,8 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 sm:p-4">
-              <p className="tabular-nums mb-2 break-words text-sm font-semibold leading-snug text-[var(--ink)]">
+            <div className="rounded-[12px] bg-[var(--surface-subtle)]/80 p-4 sm:p-5">
+              <p className="tabular-nums mb-3 break-words text-sm font-semibold leading-snug text-[var(--ink)]">
                 {fillTemplate(t.trueCost.loanSplitSummary, {
                   principal: formatInr(principal, t),
                   net: formatInr(net, t),
@@ -370,7 +374,7 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
               </p>
 
               <svg
-                viewBox={`0 0 ${SVG_WIDTH} 76`}
+                viewBox={`0 0 ${SVG_WIDTH} 52`}
                 className="block h-auto w-full"
                 role="img"
                 aria-label={`${fillTemplate(t.trueCost.loanSplitSummary, {
@@ -384,54 +388,54 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
               >
                 <rect
                   x="0"
-                  y="2"
+                  y="4"
                   width={BAR_MAX_X}
-                  height="24"
-                  rx="6"
+                  height="14"
+                  rx="7"
                   fill="var(--surface-muted)"
                 />
                 <rect
                   x="0"
-                  y="2"
+                  y="4"
                   width={receivedWidth}
-                  height="24"
-                  rx={fees > 0 ? 4 : 6}
-                  fill="var(--primary)"
+                  height="14"
+                  rx="7"
+                  fill="#D9BF8C"
                   className="reveal-bar"
                 />
                 {fees > 0 && (
                   <rect
                     x={receivedWidth + 2}
-                    y="2"
+                    y="4"
                     width={Math.max(4, feesWidth - 2)}
-                    height="24"
-                    rx="4"
-                    fill="var(--marigold)"
+                    height="14"
+                    rx="7"
+                    fill="#9E7D44"
                     className="reveal-bar-delay"
                   />
                 )}
 
                 <rect
                   x="0"
-                  y="42"
+                  y="30"
                   width={BAR_MAX_X}
-                  height="26"
-                  rx="6"
+                  height="14"
+                  rx="7"
                   fill="var(--surface-muted)"
                 />
                 <rect
                   x="0"
-                  y="42"
+                  y="30"
                   width={repaidWidth}
-                  height="26"
-                  rx="6"
-                  fill={verdict === "RED_FLAG" ? "var(--danger)" : "var(--ink)"}
+                  height="14"
+                  rx="7"
+                  fill={trueBarFill}
                   className="reveal-bar-delay"
                 />
               </svg>
 
-              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                <span className="tabular-nums break-words font-bold leading-snug text-[var(--ink)]">
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="tabular-nums break-words font-semibold leading-snug text-[var(--ink)]">
                   {fillTemplate(t.trueCost.totalRepaidSummary, {
                     total: formatInr(repaid, t),
                     cost: formatInr(cost, t),
@@ -440,20 +444,20 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 aria-pressed={activeMoney === "received"}
                 onClick={() => toggleMoney("received")}
-                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold leading-snug transition-colors ${
+                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-2 text-left text-[13px] font-semibold leading-snug ${
                   activeMoney === "received"
-                    ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+                    ? "border-[#D9BF8C] bg-[#2B2518] text-[#E8D3A8]"
+                    : "chip-luxury border-[var(--border-strong)]/60 bg-[var(--surface)]/80 text-[var(--ink)]"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className="inline-block h-3 w-3 shrink-0 rounded-sm bg-[var(--primary)]"
+                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#D9BF8C]"
                 />
                 <span className="tabular-nums break-words">
                   {t.trueCost.segmentReceived}: {formatInr(net, t)}
@@ -464,15 +468,15 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
                 type="button"
                 aria-pressed={activeMoney === "fees"}
                 onClick={() => toggleMoney("fees")}
-                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold leading-snug transition-colors ${
+                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-2 text-left text-[13px] font-semibold leading-snug ${
                   activeMoney === "fees"
-                    ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+                    ? "border-[#D9BF8C] bg-[#2B2518] text-[#E8D3A8]"
+                    : "chip-luxury border-[var(--border-strong)]/60 bg-[var(--surface)]/80 text-[var(--ink)]"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className="inline-block h-3 w-3 shrink-0 rounded-sm bg-[var(--marigold)]"
+                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#9E7D44]"
                 />
                 <span className="tabular-nums break-words">
                   {t.trueCost.segmentFees}: {formatInr(fees, t)}
@@ -483,16 +487,20 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
                 type="button"
                 aria-pressed={activeMoney === "repaid"}
                 onClick={() => toggleMoney("repaid")}
-                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold leading-snug transition-colors ${
+                className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-2 text-left text-[13px] font-semibold leading-snug ${
                   activeMoney === "repaid"
-                    ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+                    ? "border-[#D9BF8C] bg-[#2B2518] text-[#E8D3A8]"
+                    : "chip-luxury border-[var(--border-strong)]/60 bg-[var(--surface)]/80 text-[var(--ink)]"
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`inline-block h-3 w-3 shrink-0 rounded-sm ${
-                    verdict === "RED_FLAG" ? "bg-[var(--danger)]" : "bg-[var(--ink)]"
+                  className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
+                    verdict === "RED_FLAG"
+                      ? "bg-[var(--danger)]"
+                      : verdict === "FAIR"
+                        ? "bg-[var(--safe)]"
+                        : "bg-[var(--marigold)]"
                   }`}
                 />
                 <span className="tabular-nums break-words">
@@ -504,7 +512,7 @@ export function TrueCostReveal({ language, audit }: TrueCostRevealProps) {
             {moneyHelpText && (
               <div
                 aria-live="polite"
-                className="reveal-fade rounded-xl border border-[var(--border)] bg-[var(--primary-soft)] p-3.5 text-sm leading-relaxed text-[var(--ink)]"
+                className="reveal-fade rounded-[12px] border border-[var(--border)] bg-[var(--primary-soft)] p-3.5 text-sm leading-relaxed text-[var(--ink)]"
               >
                 {moneyHelpText}
               </div>

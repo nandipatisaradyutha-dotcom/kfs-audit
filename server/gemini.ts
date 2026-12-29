@@ -3,7 +3,9 @@
  *
  * Uses ai.models.generateContent and ai.models.generateContentStream with
  * responseMimeType "application/json" and responseSchema for structured output.
- * Every call is bounded by a 45s AbortController timeout with no automatic retries.
+ * Tries primary gemini-4-hydrogen first, with at most one backup attempt on
+ * gemini-helium for 503/429/5xx, timeout, or empty/unusable output.
+ * SDK retries are disabled (retryOptions.attempts = 1).
  * Never logs the API key, document text, or chat text.
  */
 
@@ -13,7 +15,11 @@ import {
   Type,
   type Schema,
 } from "@google/genai";
-import { FIXED_GEMINI_MODEL } from "./config.ts";
+import {
+  ALLOWED_GEMINI_MODELS,
+  BACKUP_GEMINI_MODEL,
+  FIXED_GEMINI_MODEL,
+} from "./config.ts";
 import { buildCoachPrompt, buildExplainPrompt, EXTRACT } from "./prompts.ts";
 import { normalizeLoanTerms } from "./sanitize.ts";
 import {
@@ -31,6 +37,12 @@ export type GeminiErrorCode =
   | "ai_timeout"
   | "ai_busy";
 
+export const PRIMARY_EXTRACT_TIMEOUT_MS = 20_000;
+export const PRIMARY_EXPLAIN_TIMEOUT_MS = 15_000;
+export const PRIMARY_COACH_FIRST_TEXT_TIMEOUT_MS = 6_000;
+export const COACH_IDLE_TIMEOUT_MS = 20_000;
+export const BACKUP_TIMEOUT_MS = 30_000;
+
 export const AI_TIMEOUT_MESSAGE =
   "Gemini is taking too long. Please try again in a minute.";
 
@@ -42,6 +54,13 @@ export const AI_BUSY_MESSAGE =
 
 export const AI_UNAVAILABLE_MESSAGE =
   "The AI service didn't answer. Please try again.";
+
+export interface GeminiAttemptLog {
+  model: string;
+  attempt: 1 | 2;
+  durationMs: number;
+  errorCode: string | null;
+}
 
 export class GeminiError extends Error {
   public readonly code: GeminiErrorCode;
@@ -228,30 +247,74 @@ export const EXPLANATION_RESPONSE_SCHEMA: Schema = {
   ],
 };
 
+function getHttpStatus(err: unknown): number | null {
+  if (!err || typeof err !== "object") return null;
+  const record = err as { status?: unknown; code?: unknown };
+  if (typeof record.status === "number") return record.status;
+  if (typeof record.code === "number") return record.code;
+  return null;
+}
+
+function isNonRetryableClientError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const status = getHttpStatus(err);
+  if (status === 400 || status === 401 || status === 403) return true;
+  const message = (err as { message?: unknown }).message;
+  if (typeof message === "string") {
+    return /\b(?:400|401|403)\b|INVALID_ARGUMENT|UNAUTHENTICATED|PERMISSION_DENIED/i.test(
+      message,
+    );
+  }
+  return false;
+}
+
 function isRateLimitError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
-  const record = err as { status?: unknown; code?: unknown; message?: unknown };
-  if (record.status === 429 || record.code === 429) return true;
-  if (typeof record.message === "string") {
-    return /\b429\b|RESOURCE_EXHAUSTED|quota/i.test(record.message);
+  const status = getHttpStatus(err);
+  if (status === 429) return true;
+  const message = (err as { message?: unknown }).message;
+  if (typeof message === "string") {
+    return /\b429\b|RESOURCE_EXHAUSTED|quota/i.test(message);
   }
   return false;
 }
 
 function isServiceBusyError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
-  const record = err as { status?: unknown; code?: unknown; message?: unknown };
-  if (record.status === 503 || record.code === 503) return true;
-  if (typeof record.message === "string") {
-    return /\b503\b|UNAVAILABLE|high demand/i.test(record.message);
+  const status = getHttpStatus(err);
+  if (status === 503) return true;
+  const message = (err as { message?: unknown }).message;
+  if (typeof message === "string") {
+    return /\b503\b|UNAVAILABLE|high demand/i.test(message);
   }
   return false;
+}
+
+function isOtherServerError(err: unknown): boolean {
+  const status = getHttpStatus(err);
+  return status !== null && status >= 500 && status <= 599;
 }
 
 function isAbortOrTimeoutError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const name = (err as { name?: unknown }).name;
   return name === "TimeoutError" || name === "AbortError";
+}
+
+function shouldFallbackToBackup(
+  err: unknown,
+  timedOut: boolean,
+  callerAborted: boolean,
+): boolean {
+  if (callerAborted) return false;
+  if (timedOut) return true;
+  if (isNonRetryableClientError(err)) return false;
+  if (err instanceof GeminiError) return true;
+  if (isRateLimitError(err)) return true;
+  if (isServiceBusyError(err)) return true;
+  if (isOtherServerError(err)) return true;
+  if (isAbortOrTimeoutError(err)) return true;
+  return false;
 }
 
 function toGeminiError(err: unknown, timedOut: boolean): GeminiError {
@@ -309,6 +372,8 @@ interface AbortScope {
   signal: AbortSignal;
   timedOut: () => boolean;
   callerAborted: () => boolean;
+  abortNow: () => void;
+  resetTimeout: (nextTimeoutMs: number) => void;
   raceWithAbort: <T>(promise: Promise<T>) => Promise<T>;
   cleanup: () => void;
 }
@@ -320,6 +385,21 @@ function createAbortScope(
   const controller = new AbortController();
   let didTimeout = false;
   let didCallerAbort = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const armTimer = (ms: number) => {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+    timer = setTimeout(() => {
+      didTimeout = true;
+      const timeoutErr = new DOMException(
+        "Gemini request timed out",
+        "TimeoutError",
+      );
+      controller.abort(timeoutErr);
+    }, ms);
+  };
 
   const onExternalAbort = () => {
     didCallerAbort = true;
@@ -335,14 +415,18 @@ function createAbortScope(
     }
   }
 
-  const timer = setTimeout(() => {
-    didTimeout = true;
-    const timeoutErr = new DOMException(
-      "Gemini request timed out",
-      "TimeoutError",
-    );
-    controller.abort(timeoutErr);
-  }, timeoutMs);
+  armTimer(timeoutMs);
+
+  const abortNow = () => {
+    if (!controller.signal.aborted) {
+      controller.abort(new DOMException("Aborted", "AbortError"));
+    }
+  };
+
+  const resetTimeout = (nextTimeoutMs: number) => {
+    if (controller.signal.aborted) return;
+    armTimer(nextTimeoutMs);
+  };
 
   const raceWithAbort = <T>(promise: Promise<T>): Promise<T> => {
     if (controller.signal.aborted) {
@@ -378,7 +462,10 @@ function createAbortScope(
   };
 
   const cleanup = () => {
-    clearTimeout(timer);
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
     if (externalSignal) {
       externalSignal.removeEventListener("abort", onExternalAbort);
     }
@@ -388,19 +475,63 @@ function createAbortScope(
     signal: controller.signal,
     timedOut: () => didTimeout,
     callerAborted: () => didCallerAbort,
+    abortNow,
+    resetTimeout,
     raceWithAbort,
     cleanup,
   };
 }
 
+const ALLOWED_MODEL_SET = new Set<string>(ALLOWED_GEMINI_MODELS);
+
+function defaultLogAttempt(entry: GeminiAttemptLog): void {
+  console.info(
+    JSON.stringify({
+      event: "gemini_attempt",
+      model: entry.model,
+      attempt: entry.attempt,
+      duration_ms: entry.durationMs,
+      error_code: entry.errorCode ?? "ok",
+    }),
+  );
+}
+
 export function createGeminiService(options: {
   apiKey?: string;
   model?: string;
+  backupModel?: string;
   timeoutMs?: number;
+  extractTimeoutMs?: number;
+  explainTimeoutMs?: number;
+  coachFirstTextTimeoutMs?: number;
+  coachIdleTimeoutMs?: number;
+  backupTimeoutMs?: number;
+  onAttemptLog?: (entry: GeminiAttemptLog) => void;
   client?: GeminiClientLike;
 }): GeminiService {
-  const model = options.model ?? FIXED_GEMINI_MODEL;
-  const timeoutMs = options.timeoutMs ?? 45_000;
+  const primaryModel = options.model ?? FIXED_GEMINI_MODEL;
+  const backupModel = options.backupModel ?? BACKUP_GEMINI_MODEL;
+
+  if (!ALLOWED_MODEL_SET.has(primaryModel) || !ALLOWED_MODEL_SET.has(backupModel)) {
+    throw new Error(
+      `Only ${ALLOWED_GEMINI_MODELS.join(" and ")} are allowed Gemini models.`,
+    );
+  }
+
+  const primaryExtractTimeoutMs =
+    options.extractTimeoutMs ?? options.timeoutMs ?? PRIMARY_EXTRACT_TIMEOUT_MS;
+  const primaryExplainTimeoutMs =
+    options.explainTimeoutMs ?? options.timeoutMs ?? PRIMARY_EXPLAIN_TIMEOUT_MS;
+  const primaryCoachFirstTextTimeoutMs =
+    options.coachFirstTextTimeoutMs ??
+    options.timeoutMs ??
+    PRIMARY_COACH_FIRST_TEXT_TIMEOUT_MS;
+  const coachIdleTimeoutMs =
+    options.coachIdleTimeoutMs ?? options.timeoutMs ?? COACH_IDLE_TIMEOUT_MS;
+  const backupTimeoutMs =
+    options.backupTimeoutMs ?? options.timeoutMs ?? BACKUP_TIMEOUT_MS;
+  const logAttempt = options.onAttemptLog ?? defaultLogAttempt;
+
   let clientInstance: GeminiClientLike | undefined = options.client;
 
   function getClient(): GeminiClientLike {
@@ -414,59 +545,126 @@ export function createGeminiService(options: {
         headers: {
           "User-Agent": "aistudio-build",
         },
+        retryOptions: {
+          attempts: 1,
+        },
       },
     }) as unknown as GeminiClientLike;
     return clientInstance;
+  }
+
+  async function runUnaryWithBackup<T>(
+    primaryTimeoutMs: number,
+    externalSignal: AbortSignal | undefined,
+    runAttempt: (modelName: string, scope: AbortScope) => Promise<T>,
+  ): Promise<T> {
+    const attempts: ReadonlyArray<{
+      model: string;
+      attempt: 1 | 2;
+      timeoutMs: number;
+    }> = [
+      { model: primaryModel, attempt: 1, timeoutMs: primaryTimeoutMs },
+      { model: backupModel, attempt: 2, timeoutMs: backupTimeoutMs },
+    ];
+
+    let lastError: GeminiError | null = null;
+
+    for (let i = 0; i < attempts.length; i += 1) {
+      const { model: attemptModel, attempt, timeoutMs } = attempts[i];
+      if (externalSignal?.aborted) {
+        throw new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502);
+      }
+
+      const scope = createAbortScope(timeoutMs, externalSignal);
+      const startedAt = Date.now();
+      try {
+        const result = await runAttempt(attemptModel, scope);
+        logAttempt({
+          model: attemptModel,
+          attempt,
+          durationMs: Date.now() - startedAt,
+          errorCode: null,
+        });
+        return result;
+      } catch (err) {
+        const timedOut = scope.timedOut();
+        const callerAborted = scope.callerAborted() && !timedOut;
+        const geminiErr = toGeminiError(err, timedOut);
+        lastError = geminiErr;
+
+        logAttempt({
+          model: attemptModel,
+          attempt,
+          durationMs: Date.now() - startedAt,
+          errorCode: callerAborted ? "aborted" : geminiErr.code,
+        });
+
+        // Always abort the primary call before starting the backup attempt
+        scope.abortNow();
+
+        if (callerAborted) {
+          throw new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502);
+        }
+
+        const canFallback =
+          i === 0 && shouldFallbackToBackup(err, timedOut, callerAborted);
+        if (!canFallback) {
+          throw geminiErr;
+        }
+      } finally {
+        scope.cleanup();
+      }
+    }
+
+    throw (
+      lastError ?? new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502)
+    );
   }
 
   async function extract(
     input: ExtractInput,
     callOptions?: GeminiCallOptions,
   ): Promise<LoanTerms> {
-    const scope = createAbortScope(timeoutMs, callOptions?.signal);
-    try {
-      const parts: Array<Record<string, unknown>> = [];
-      if (input.imageBytes && input.mimeType) {
-        parts.push({
-          inlineData: {
-            mimeType: input.mimeType,
-            data: input.imageBytes.toString("base64"),
-          },
-        });
-      }
-      if (input.text && input.text.trim().length > 0) {
-        parts.push({ text: input.text });
-      }
-
-      const client = getClient();
-      const response = await scope.raceWithAbort(
-        client.models.generateContent({
-          model,
-          contents: [{ role: "user", parts }],
-          config: {
-            systemInstruction: EXTRACT,
-            responseMimeType: "application/json",
-            responseSchema: LOAN_TERMS_RESPONSE_SCHEMA,
-            temperature: 0.1,
-            // Lowest supported thinking level for gemini-4-hydrogen (MINIMAL returns HTTP 400)
-            thinkingConfig: {
-              thinkingLevel: ThinkingLevel.LOW,
-            },
-            abortSignal: scope.signal,
-          },
-        }),
-      );
-
-      const parsed = parseJsonObject(response.text);
-      return normalizeLoanTerms(parsed);
-    } catch (err) {
-      if (scope.callerAborted() && !scope.timedOut()) {
-        throw new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502);
-      }
-      throw toGeminiError(err, scope.timedOut());
-    } finally {
-      scope.cleanup();
+    const parts: Array<Record<string, unknown>> = [];
+    if (input.imageBytes && input.mimeType) {
+      parts.push({
+        inlineData: {
+          mimeType: input.mimeType,
+          data: input.imageBytes.toString("base64"),
+        },
+      });
     }
+    if (input.text && input.text.trim().length > 0) {
+      parts.push({ text: input.text });
+    }
+
+    return runUnaryWithBackup(
+      primaryExtractTimeoutMs,
+      callOptions?.signal,
+      async (attemptModel, scope) => {
+        const client = getClient();
+        const response = await scope.raceWithAbort(
+          client.models.generateContent({
+            model: attemptModel,
+            contents: [{ role: "user", parts }],
+            config: {
+              systemInstruction: EXTRACT,
+              responseMimeType: "application/json",
+              responseSchema: LOAN_TERMS_RESPONSE_SCHEMA,
+              temperature: 0.1,
+              // Lowest supported thinking level for Gemini 4 models (MINIMAL returns HTTP 400)
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.LOW,
+              },
+              abortSignal: scope.signal,
+            },
+          }),
+        );
+
+        const parsed = parseJsonObject(response.text);
+        return normalizeLoanTerms(parsed);
+      },
+    );
   }
 
   async function explain(
@@ -474,37 +672,36 @@ export function createGeminiService(options: {
     language: Language,
     callOptions?: GeminiCallOptions,
   ): Promise<Explanation> {
-    const scope = createAbortScope(timeoutMs, callOptions?.signal);
-    try {
-      const client = getClient();
-      const response = await scope.raceWithAbort(
-        client.models.generateContent({
-          model,
-          contents: JSON.stringify(auditResult),
-          config: {
-            systemInstruction: buildExplainPrompt(language),
-            responseMimeType: "application/json",
-            responseSchema: EXPLANATION_RESPONSE_SCHEMA,
-            temperature: 0.2,
-            // Lowest supported thinking level for gemini-4-hydrogen (MINIMAL returns HTTP 400)
-            thinkingConfig: {
-              thinkingLevel: ThinkingLevel.LOW,
-            },
-            abortSignal: scope.signal,
-          },
-        }),
-      );
+    const serializedAudit = JSON.stringify(auditResult);
+    const systemInstruction = buildExplainPrompt(language);
 
-      const parsed = parseJsonObject(response.text);
-      return normalizeExplanation(parsed);
-    } catch (err) {
-      if (scope.callerAborted() && !scope.timedOut()) {
-        throw new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502);
-      }
-      throw toGeminiError(err, scope.timedOut());
-    } finally {
-      scope.cleanup();
-    }
+    return runUnaryWithBackup(
+      primaryExplainTimeoutMs,
+      callOptions?.signal,
+      async (attemptModel, scope) => {
+        const client = getClient();
+        const response = await scope.raceWithAbort(
+          client.models.generateContent({
+            model: attemptModel,
+            contents: serializedAudit,
+            config: {
+              systemInstruction,
+              responseMimeType: "application/json",
+              responseSchema: EXPLANATION_RESPONSE_SCHEMA,
+              temperature: 0.2,
+              // Lowest supported thinking level for Gemini 4 models (MINIMAL returns HTTP 400)
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.LOW,
+              },
+              abortSignal: scope.signal,
+            },
+          }),
+        );
+
+        const parsed = parseJsonObject(response.text);
+        return normalizeExplanation(parsed);
+      },
+    );
   }
 
   async function* coach(
@@ -514,54 +711,128 @@ export function createGeminiService(options: {
     language: Language,
     callOptions?: GeminiCallOptions,
   ): AsyncIterable<string> {
-    const scope = createAbortScope(timeoutMs, callOptions?.signal);
-    try {
-      const client = getClient();
-      const contents = messages.map((message) => ({
-        role: message.role === "assistant" ? "model" : "user",
-        parts: [{ text: message.text }],
-      }));
+    const contents = messages.map((message) => ({
+      role: message.role === "assistant" ? "model" : "user",
+      parts: [{ text: message.text }],
+    }));
+    const systemInstruction = buildCoachPrompt(mode, language, auditResult);
 
-      const stream = await scope.raceWithAbort(
-        client.models.generateContentStream({
-          model,
-          contents,
-          config: {
-            systemInstruction: buildCoachPrompt(mode, language, auditResult),
-            // Lowest supported thinking level for gemini-4-hydrogen (MINIMAL returns HTTP 400)
-            thinkingConfig: {
-              thinkingLevel: ThinkingLevel.LOW,
-            },
-            abortSignal: scope.signal,
-          },
-        }),
-      );
+    const attempts: ReadonlyArray<{
+      model: string;
+      attempt: 1 | 2;
+      timeoutMs: number;
+    }> = [
+      {
+        model: primaryModel,
+        attempt: 1,
+        timeoutMs: primaryCoachFirstTextTimeoutMs,
+      },
+      { model: backupModel, attempt: 2, timeoutMs: backupTimeoutMs },
+    ];
 
-      const iterator = stream[Symbol.asyncIterator]();
-      let hasNonEmptyText = false;
-      while (true) {
-        const next = await scope.raceWithAbort(iterator.next());
-        if (next.done) break;
-        const delta = next.value?.text;
-        if (typeof delta === "string" && delta.length > 0) {
-          if (delta.trim().length > 0) {
-            hasNonEmptyText = true;
-          }
-          yield delta;
-        }
-      }
+    let lastError: GeminiError | null = null;
+    let sentAnyText = false;
 
-      if (!hasNonEmptyText && !(scope.callerAborted() && !scope.timedOut())) {
-        throw new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502);
-      }
-    } catch (err) {
-      if (scope.callerAborted() && !scope.timedOut()) {
+    for (let i = 0; i < attempts.length; i += 1) {
+      const { model: attemptModel, attempt, timeoutMs } = attempts[i];
+      if (callOptions?.signal?.aborted) {
         return;
       }
-      throw toGeminiError(err, scope.timedOut());
-    } finally {
-      scope.cleanup();
+
+      const scope = createAbortScope(timeoutMs, callOptions?.signal);
+      const startedAt = Date.now();
+      let pendingWhitespace = "";
+
+      try {
+        const client = getClient();
+        const stream = await scope.raceWithAbort(
+          client.models.generateContentStream({
+            model: attemptModel,
+            contents,
+            config: {
+              systemInstruction,
+              // Lowest supported thinking level for Gemini 4 models (MINIMAL returns HTTP 400)
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.LOW,
+              },
+              abortSignal: scope.signal,
+            },
+          }),
+        );
+
+        const iterator = stream[Symbol.asyncIterator]();
+        while (true) {
+          const next = await scope.raceWithAbort(iterator.next());
+          if (next.done) break;
+          const delta = next.value?.text;
+          if (typeof delta !== "string" || delta.length === 0) {
+            continue;
+          }
+
+          if (!sentAnyText) {
+            if (delta.trim().length === 0) {
+              pendingWhitespace += delta;
+              continue;
+            }
+            sentAnyText = true;
+            // After first text is sent, never switch model and wait up to 20s idle between chunks
+            scope.resetTimeout(coachIdleTimeoutMs);
+            const firstOutput = pendingWhitespace + delta;
+            pendingWhitespace = "";
+            yield firstOutput;
+          } else {
+            scope.resetTimeout(coachIdleTimeoutMs);
+            yield delta;
+          }
+        }
+
+        if (!sentAnyText) {
+          throw new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502);
+        }
+
+        logAttempt({
+          model: attemptModel,
+          attempt,
+          durationMs: Date.now() - startedAt,
+          errorCode: null,
+        });
+        return;
+      } catch (err) {
+        const timedOut = scope.timedOut();
+        const callerAborted = scope.callerAborted() && !timedOut;
+        const geminiErr = toGeminiError(err, timedOut);
+        lastError = geminiErr;
+
+        logAttempt({
+          model: attemptModel,
+          attempt,
+          durationMs: Date.now() - startedAt,
+          errorCode: callerAborted ? "aborted" : geminiErr.code,
+        });
+
+        // Always abort this attempt before starting backup (or exiting)
+        scope.abortNow();
+
+        if (callerAborted) {
+          return;
+        }
+
+        const canFallback =
+          i === 0 &&
+          !sentAnyText &&
+          shouldFallbackToBackup(err, timedOut, callerAborted);
+
+        if (!canFallback) {
+          throw geminiErr;
+        }
+      } finally {
+        scope.cleanup();
+      }
     }
+
+    throw (
+      lastError ?? new GeminiError("ai_unavailable", AI_UNAVAILABLE_MESSAGE, 502)
+    );
   }
 
   return { extract, explain, coach };

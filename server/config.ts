@@ -3,9 +3,15 @@
  */
 
 export const FIXED_GEMINI_MODEL = "gemini-4-hydrogen";
+export const BACKUP_GEMINI_MODEL = "gemini-helium";
+export const ALLOWED_GEMINI_MODELS = [
+  FIXED_GEMINI_MODEL,
+  BACKUP_GEMINI_MODEL,
+] as const;
 
 export interface AppConfig {
   geminiModel: string;
+  backupGeminiModel: string;
   geminiApiKey: string;
   fakeGemini: boolean;
   rateLimitPerMinute: number;
@@ -29,6 +35,7 @@ export function getConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   return {
     geminiModel: FIXED_GEMINI_MODEL,
+    backupGeminiModel: BACKUP_GEMINI_MODEL,
     geminiApiKey: env.GEMINI_API_KEY ?? "",
     fakeGemini: env.FAKE_GEMINI === "1",
     rateLimitPerMinute,

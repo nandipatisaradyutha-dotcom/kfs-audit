@@ -5,16 +5,19 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
-import { Eraser, Undo2 } from "lucide-react";
+import { AlertCircle, Eraser, Undo2 } from "lucide-react";
 import { getMessages } from "../i18n/index.ts";
 import { fillTemplate } from "../lib/format.ts";
 import {
+  applyBurnedCovers,
   burnCoversIntoBlob,
   loadImageElement,
   moveCoverRect,
   normalizeCoverRect,
   resizeCoverRect,
+  resolveCoverBurnOutcome,
   type CoverRect,
   type PreparedImage,
 } from "../lib/imagePrep.ts";
@@ -26,6 +29,7 @@ interface PhotoCoverCanvasProps {
   disabled: boolean;
   onImageUpdated: (next: PreparedImage) => void;
   onBurningChange: (burning: boolean) => void;
+  scanOverlay?: ReactNode;
 }
 
 const DEFAULT_CURSOR_RECT: CoverRect = {
@@ -44,6 +48,7 @@ export function PhotoCoverCanvas({
   disabled,
   onImageUpdated,
   onBurningChange,
+  scanOverlay,
 }: PhotoCoverCanvasProps) {
   const t = getMessages(language);
 
@@ -52,19 +57,24 @@ export function PhotoCoverCanvas({
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const burnTicketRef = useRef(0);
   const latestImageRef = useRef<PreparedImage>(image);
+  const lastBurnedCoversRef = useRef<CoverRect[]>(image.covers);
 
-  const [covers, setCovers] = useState<CoverRect[]>([]);
+  const [covers, setCovers] = useState<CoverRect[]>(() => image.covers);
   const [draftRect, setDraftRect] = useState<CoverRect | null>(null);
   const [cursorRect, setCursorRect] = useState<CoverRect>(DEFAULT_CURSOR_RECT);
   const [isFocused, setIsFocused] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [imageReady, setImageReady] = useState(false);
+  const [coverError, setCoverError] = useState(false);
 
   latestImageRef.current = image;
 
-  // Reset covers whenever a new underlying photo is selected
+  // Restore covers already burned into this underlying photo whenever it changes
   useEffect(() => {
-    setCovers([]);
+    const initialCovers = latestImageRef.current.covers;
+    setCovers(initialCovers);
+    lastBurnedCoversRef.current = initialCovers;
+    setCoverError(false);
     setDraftRect(null);
     setCursorRect(DEFAULT_CURSOR_RECT);
     setAnnouncement("");
@@ -127,7 +137,7 @@ export function PhotoCoverCanvas({
       ctx.fillStyle = "#000000";
       ctx.fillRect(rx, ry, rw, rh);
       ctx.lineWidth = Math.max(2, Math.round(image.width / 240));
-      ctx.strokeStyle = "#FFB81C";
+      ctx.strokeStyle = "#D9BF8C";
       ctx.strokeRect(rx, ry, rw, rh);
     }
 
@@ -140,11 +150,11 @@ export function PhotoCoverCanvas({
       const strokeWidth = Math.max(3, Math.round(image.width / 200));
 
       ctx.save();
-      ctx.fillStyle = "rgba(91, 63, 214, 0.22)";
+      ctx.fillStyle = "rgba(217, 191, 140, 0.22)";
       ctx.fillRect(rx, ry, rw, rh);
       ctx.lineWidth = strokeWidth;
       ctx.setLineDash([strokeWidth * 3, strokeWidth * 2]);
-      ctx.strokeStyle = "#FFB81C";
+      ctx.strokeStyle = "#D9BF8C";
       ctx.strokeRect(rx, ry, rw, rh);
       ctx.restore();
     }
@@ -153,8 +163,8 @@ export function PhotoCoverCanvas({
   // Permanently burn covers into the JPEG blob sent to /api/audit
   const commitCovers = useCallback(
     async (nextCovers: CoverRect[], statusMessage: string) => {
+      setCoverError(false);
       setCovers(nextCovers);
-      setAnnouncement(statusMessage);
 
       const ticket = ++burnTicketRef.current;
       const base = latestImageRef.current;
@@ -168,12 +178,26 @@ export function PhotoCoverCanvas({
           base.height,
         );
         if (ticket !== burnTicketRef.current) return;
-        onImageUpdated({
-          ...base,
-          blob: burnedBlob,
-          sizeBytes: burnedBlob.size,
-          coverCount: nextCovers.length,
+        const outcome = resolveCoverBurnOutcome({
+          succeeded: true,
+          attemptedCovers: nextCovers,
+          lastBurnedCovers: lastBurnedCoversRef.current,
         });
+        lastBurnedCoversRef.current = outcome.covers;
+        setCovers(outcome.covers);
+        setCoverError(outcome.showError);
+        setAnnouncement(statusMessage);
+        onImageUpdated(applyBurnedCovers(base, burnedBlob, outcome.covers));
+      } catch {
+        if (ticket !== burnTicketRef.current) return;
+        const outcome = resolveCoverBurnOutcome({
+          succeeded: false,
+          attemptedCovers: nextCovers,
+          lastBurnedCovers: lastBurnedCoversRef.current,
+        });
+        setCovers(outcome.covers);
+        setCoverError(outcome.showError);
+        setAnnouncement("");
       } finally {
         if (ticket === burnTicketRef.current) {
           onBurningChange(false);
@@ -348,14 +372,14 @@ export function PhotoCoverCanvas({
           {t.input.coverHint}
         </p>
         {countLabel && (
-          <span className="shrink-0 rounded-lg bg-[var(--marigold-soft)] px-2.5 py-1 text-xs font-bold text-[var(--ink)]">
+          <span className="shrink-0 rounded-full border border-[var(--border-strong)]/65 bg-[var(--surface-subtle)] px-3 py-1 text-[13px] font-semibold text-[var(--ink)]">
             {countLabel}
           </span>
         )}
       </div>
 
       {/* Canvas wrapper leaves normal page scrolling outside the canvas */}
-      <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-white">
+      <div className="relative overflow-hidden rounded-[12px] border border-[var(--border-strong)] bg-white">
         <canvas
           ref={canvasRef}
           tabIndex={disabled ? -1 : 0}
@@ -371,11 +395,12 @@ export function PhotoCoverCanvas({
           onKeyDown={handleKeyDown}
           className="block h-auto w-full cursor-crosshair touch-none select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
         />
+        {scanOverlay}
       </div>
 
       <p
         id="kfs-cover-keyboard-hint"
-        className="break-words text-xs leading-relaxed text-[var(--ink-muted)]"
+        className="break-words text-[13px] leading-relaxed text-[var(--ink-muted)]"
       >
         {t.input.coverKeyboardHint}
       </p>
@@ -385,7 +410,7 @@ export function PhotoCoverCanvas({
           type="button"
           onClick={handleUndo}
           disabled={disabled || covers.length === 0}
-          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold leading-snug text-[var(--ink)] transition-colors hover:bg-[var(--primary-soft)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-luxury btn-luxury-secondary inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] px-4 py-2 text-sm font-semibold leading-snug disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Undo2 aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span>{t.input.coverUndo}</span>
@@ -395,12 +420,25 @@ export function PhotoCoverCanvas({
           type="button"
           onClick={handleClearCovers}
           disabled={disabled || covers.length === 0}
-          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold leading-snug text-[var(--ink)] transition-colors hover:bg-[var(--primary-soft)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-luxury btn-luxury-secondary inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] px-4 py-2 text-sm font-semibold leading-snug disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Eraser aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span>{t.input.coverClear}</span>
         </button>
       </div>
+
+      {coverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg bg-[var(--danger-soft)] px-3 py-2 text-sm font-semibold text-[var(--danger-ink)]"
+        >
+          <AlertCircle
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0"
+          />
+          <span className="break-words">{t.input.imageReadError}</span>
+        </div>
+      )}
 
       <div aria-live="polite" className="sr-only">
         {announcement}

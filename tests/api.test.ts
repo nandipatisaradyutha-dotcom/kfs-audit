@@ -17,7 +17,9 @@ import { mask } from "../server/redact.ts";
 import { SAMPLES, SAMPLE_TERMS } from "../server/samples.ts";
 import { sanitizeAndMaskLoanTerms } from "../server/sanitize.ts";
 import type { SavedSamplesStore } from "../server/savedSamples.ts";
+import { loadSavedCoach, type SavedCoachEntry } from "../server/savedCoach.ts";
 import { Verdict } from "../server/schemas.ts";
+import en from "../src/i18n/en.json";
 
 const VALID_PNG = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
@@ -92,6 +94,57 @@ describe("saved-samples.json", () => {
         expect(entry.explanation_en.questions_for_lender).toHaveLength(3);
       }
     }
+
+    expect(saved.fair?.explanation_en).toBeDefined();
+    expect(saved.check?.explanation_en).toBeDefined();
+    expect(saved.red_flag?.explanation_en).toBeDefined();
+  });
+});
+
+describe("saved-coach.json", () => {
+  it("loads 9 valid entries and matches every question to the right English starter group", () => {
+    const filePath = path.resolve(process.cwd(), "saved-coach.json");
+    expect(fs.existsSync(filePath)).toBe(true);
+    const entries = loadSavedCoach(filePath);
+    expect(entries).toHaveLength(9);
+
+    const generalStarters = Object.values(en.coach.startersGeneral);
+    const auditedStarters = Object.values(en.coach.startersAudited);
+    const roleplayStarters = Object.values(en.coach.startersRoleplay);
+
+    for (const entry of entries) {
+      expect(entry.language).toBe("en");
+      if (entry.context === "general") {
+        expect(entry.mode).toBe("ask");
+        expect(generalStarters).toContain(entry.question);
+      } else if (entry.mode === "ask") {
+        expect(auditedStarters).toContain(entry.question);
+      } else {
+        expect(roleplayStarters).toContain(entry.question);
+      }
+    }
+
+    const tmpDir = fs.mkdtempSync(path.join(process.cwd(), ".tmp-coach-"));
+    try {
+      const badFile = path.join(tmpDir, "bad.json");
+      fs.writeFileSync(badFile, "{not valid json", "utf-8");
+      expect(loadSavedCoach(badFile)).toEqual([]);
+      expect(loadSavedCoach(path.join(tmpDir, "missing.json"))).toEqual([]);
+
+      const mixedFile = path.join(tmpDir, "mixed.json");
+      fs.writeFileSync(
+        mixedFile,
+        JSON.stringify([
+          { context: "bad", mode: "ask", language: "en", question: "q", answer: "a" },
+          { context: "general", mode: "ask", language: "en", question: "", answer: "a" },
+          entries[0],
+        ]),
+        "utf-8",
+      );
+      expect(loadSavedCoach(mixedFile)).toEqual([entries[0]]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -103,6 +156,7 @@ describe("GET /health and /api/samples", () => {
     expect(await res.json()).toEqual({
       status: "ok",
       model: "gemini-4-hydrogen",
+      backup_model: "gemini-helium",
       fake: true,
     });
     expect(res.headers.get("content-security-policy")).toBeNull();
@@ -452,6 +506,35 @@ describe("POST /api/explain", () => {
     expect(hiBody.summary).toBe("Live Hindi summary");
     expect(explain).toHaveBeenCalledTimes(1);
   });
+
+  it("returns saved: true English explanations from saved-samples.json for fair and check without calling Gemini", async () => {
+    const explain = vi.fn();
+    const mockGemini: GeminiService = {
+      extract: vi.fn(),
+      explain,
+      coach: vi.fn(),
+    };
+    const { baseUrl } = await startTestApp({ gemini: mockGemini });
+
+    for (const key of ["fair", "check"] as const) {
+      const res = await fetch(`${baseUrl}/api/explain`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sample: key,
+          audit: audit(SAMPLE_TERMS[key]),
+          language: "en",
+        }),
+      });
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.saved).toBe(true);
+      expect(typeof body.summary).toBe("string");
+      expect(body.questions_for_lender).toHaveLength(3);
+    }
+
+    expect(explain).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/coach", () => {
@@ -683,6 +766,136 @@ describe("POST /api/coach", () => {
       ),
     ]);
     expect(aborted).toBe(true);
+  });
+
+  it("serves saved general and red_flag ask/roleplay answers without calling Gemini, and falls back to live Gemini otherwise", async () => {
+    const coach = vi.fn().mockImplementation(async function* () {
+      yield "Live answer";
+    });
+    const mockGemini: GeminiService = {
+      extract: vi.fn(),
+      explain: vi.fn(),
+      coach,
+    };
+    const { baseUrl } = await startTestApp({ gemini: mockGemini });
+    const entries: SavedCoachEntry[] = loadSavedCoach();
+    const generalEntry = entries.find((e) => e.context === "general")!;
+    const redFlagAsk = entries.find(
+      (e) => e.context === "red_flag" && e.mode === "ask",
+    )!;
+    const redFlagRoleplay = entries.find(
+      (e) => e.context === "red_flag" && e.mode === "roleplay",
+    )!;
+
+    const parseSse = (raw: string) =>
+      raw
+        .split("\n\n")
+        .filter((f) => f.includes("data: ") && !f.includes("event: done"))
+        .map((f) => JSON.parse(f.replace(/^data: /, "")) as { delta: string; saved?: boolean });
+
+    // 1. Saved general answer served without calling Gemini
+    const generalRes = await fetch(`${baseUrl}/api/coach`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "user", text: `  ${generalEntry.question}  ` }],
+        audit: null,
+        mode: "ask",
+        language: "en",
+      }),
+    });
+    expect(generalRes.status).toBe(200);
+    const generalRaw = await generalRes.text();
+    const generalFrames = parseSse(generalRaw);
+    expect(generalFrames).toEqual([{ delta: generalEntry.answer, saved: true }]);
+    expect(generalRaw).toContain("event: done\ndata: {}");
+    expect(coach).not.toHaveBeenCalled();
+
+    // 2. Saved red_flag ask and roleplay answers served when sample and audit match
+    const redFlagAudit = audit(SAMPLE_TERMS.red_flag);
+    for (const entry of [redFlagAsk, redFlagRoleplay]) {
+      const res = await fetch(`${baseUrl}/api/coach`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [{ role: "user", text: entry.question }],
+          audit: redFlagAudit,
+          sample: "red_flag",
+          mode: entry.mode,
+          language: "en",
+        }),
+      });
+      expect(res.status).toBe(200);
+      const frames = parseSse(await res.text());
+      expect(frames).toEqual([{ delta: entry.answer, saved: true }]);
+    }
+    expect(coach).not.toHaveBeenCalled();
+
+    // 3. NOT served (live Gemini called without saved: true) when numbers differ, sample missing, >1 message, text differs, or hi/te
+    const liveCases = [
+      // Audit numbers differ
+      {
+        messages: [{ role: "user", text: redFlagAsk.question }],
+        audit: audit({ ...SAMPLE_TERMS.red_flag, principal: 60000 }),
+        sample: "red_flag",
+        mode: "ask",
+        language: "en",
+      },
+      // Sample missing
+      {
+        messages: [{ role: "user", text: redFlagAsk.question }],
+        audit: redFlagAudit,
+        mode: "ask",
+        language: "en",
+      },
+      // More than one message (follow-up)
+      {
+        messages: [
+          { role: "user", text: "Hello" },
+          { role: "assistant", text: "Hi" },
+          { role: "user", text: redFlagAsk.question },
+        ],
+        audit: redFlagAudit,
+        sample: "red_flag",
+        mode: "ask",
+        language: "en",
+      },
+      // Question text differs
+      {
+        messages: [{ role: "user", text: `${generalEntry.question}?` }],
+        audit: null,
+        mode: "ask",
+        language: "en",
+      },
+      // Language is hi or te
+      {
+        messages: [{ role: "user", text: generalEntry.question }],
+        audit: null,
+        mode: "ask",
+        language: "hi",
+      },
+      {
+        messages: [{ role: "user", text: redFlagAsk.question }],
+        audit: redFlagAudit,
+        sample: "red_flag",
+        mode: "ask",
+        language: "te",
+      },
+    ];
+
+    for (const payload of liveCases) {
+      const res = await fetch(`${baseUrl}/api/coach`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      expect(res.status).toBe(200);
+      const raw = await res.text();
+      const frames = parseSse(raw);
+      expect(frames).toEqual([{ delta: "Live answer" }]);
+      expect(raw).not.toContain('"saved"');
+    }
+    expect(coach).toHaveBeenCalledTimes(liveCases.length);
   });
 });
 

@@ -80,42 +80,85 @@ export function KeyNumbersGrid({ language, audit }: KeyNumbersGridProps) {
     },
   ];
 
+  const [featuredItem, ...restItems] = items;
+  const isFeaturedGlossaryOpen =
+    featuredItem.glossaryKey !== undefined &&
+    openGlossary === featuredItem.glossaryKey;
+
   return (
     <section
       aria-labelledby="key-numbers-heading"
-      className="soft-surface rounded-2xl border border-[var(--border)] p-4 sm:p-6"
+      className="soft-surface rounded-[20px] border border-[var(--border)] p-5 lg:p-8"
     >
-      <h3
+      <h2
         id="key-numbers-heading"
-        className="break-words text-lg font-bold text-[var(--ink)]"
+        className="font-display card-title break-words text-[var(--ink)]"
       >
         {t.numbers.heading}
-      </h3>
+      </h2>
 
-      <ul role="list" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-        {items.map((item) => {
+      <ul role="list" className="mt-5 space-y-0">
+        <li className="hairline-item-b pb-5">
+          <div className="flex flex-col gap-1.5">
+            <span className="block break-words text-sm font-medium leading-snug text-[var(--ink-muted)]">
+              {featuredItem.label}
+            </span>
+            <div className="tabular-nums text-[40px] font-bold leading-none tracking-tight text-[#D9BF8C]">
+              {featuredItem.value}
+            </div>
+          </div>
+
+          {featuredItem.glossaryKey && (
+            <div className="mt-2">
+              <button
+                type="button"
+                aria-expanded={isFeaturedGlossaryOpen}
+                onClick={() => toggleGlossary(featuredItem.glossaryKey!)}
+                className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 text-left text-[13px] font-semibold leading-snug text-[var(--primary-link)] underline-offset-4 hover:underline"
+              >
+                <HelpCircle
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0"
+                />
+                <span className="break-words">
+                  {isFeaturedGlossaryOpen ? t.glossary.close : t.glossary.button}
+                </span>
+              </button>
+
+              {isFeaturedGlossaryOpen && (
+                <div className="reveal-fade mt-1.5 rounded-[12px] bg-[var(--surface-subtle)] p-3.5 text-[13px] leading-relaxed text-[var(--ink)]">
+                  <p className="break-words font-semibold">
+                    {t.glossary[featuredItem.glossaryKey].title}
+                  </p>
+                  <p className="mt-1 break-words text-[var(--ink-muted)]">
+                    {t.glossary[featuredItem.glossaryKey].body}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </li>
+
+        {restItems.map((item) => {
           const isGlossaryOpen =
             item.glossaryKey !== undefined && openGlossary === item.glossaryKey;
 
           return (
-            <li
-              key={item.id}
-              className="border-b border-[var(--border)] py-3 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+            <li key={item.id} className="hairline-item-b py-3.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <div className="min-w-0 flex-1 basis-[140px]">
-                  <span className="block break-words text-sm font-semibold leading-snug text-[var(--ink-muted)]">
+                  <span className="block break-words text-sm font-medium leading-snug text-[var(--ink-muted)]">
                     {item.label}
                   </span>
                   {item.note && (
-                    <span className="mt-0.5 block break-words text-xs font-semibold leading-snug text-[var(--primary-link)]">
+                    <span className="mt-0.5 block break-words text-[13px] font-semibold leading-snug text-[var(--primary-link)]">
                       {item.note}
                     </span>
                   )}
                 </div>
                 <div
-                  className={`tabular-nums shrink-0 text-right font-bold text-[var(--ink)] ${
-                    item.emphasize ? "text-xl" : "text-base"
+                  className={`tabular-nums shrink-0 text-right font-semibold text-[var(--ink)] ${
+                    item.emphasize ? "text-lg" : "text-base"
                   }`}
                 >
                   {item.value}
@@ -123,16 +166,16 @@ export function KeyNumbersGrid({ language, audit }: KeyNumbersGridProps) {
               </div>
 
               {item.glossaryKey && (
-                <div className="mt-1">
+                <div className="mt-0.5">
                   <button
                     type="button"
                     aria-expanded={isGlossaryOpen}
                     onClick={() => toggleGlossary(item.glossaryKey!)}
-                    className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 text-left text-xs font-semibold leading-snug text-[var(--primary-link)] underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 text-left text-[13px] font-semibold leading-snug text-[var(--primary-link)] underline-offset-4 hover:underline"
                   >
                     <HelpCircle
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 shrink-0"
+                      className="h-4 w-4 shrink-0"
                     />
                     <span className="break-words">
                       {isGlossaryOpen ? t.glossary.close : t.glossary.button}
@@ -140,8 +183,8 @@ export function KeyNumbersGrid({ language, audit }: KeyNumbersGridProps) {
                   </button>
 
                   {isGlossaryOpen && (
-                    <div className="reveal-fade mt-1.5 rounded-lg bg-[var(--surface-subtle)] p-3 text-xs leading-relaxed text-[var(--ink)]">
-                      <p className="break-words font-bold">
+                    <div className="reveal-fade mt-1.5 rounded-[12px] bg-[var(--surface-subtle)] p-3.5 text-[13px] leading-relaxed text-[var(--ink)]">
+                      <p className="break-words font-semibold">
                         {t.glossary[item.glossaryKey].title}
                       </p>
                       <p className="mt-1 break-words text-[var(--ink-muted)]">

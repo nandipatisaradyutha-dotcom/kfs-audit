@@ -27,6 +27,50 @@ export interface PreparedImage {
   height: number;
   sizeBytes: number;
   coverCount: number;
+  /** Normalized cover rectangles permanently burned into `blob`. */
+  covers: CoverRect[];
+}
+
+/**
+ * Returns a PreparedImage updated with the burned blob and exact covers burned into it.
+ */
+export function applyBurnedCovers(
+  base: PreparedImage,
+  burnedBlob: Blob,
+  burnedCovers: ReadonlyArray<CoverRect>,
+): PreparedImage {
+  const nextCovers = burnedCovers.map((rect) => ({ ...rect }));
+  return {
+    ...base,
+    blob: burnedBlob,
+    sizeBytes: burnedBlob.size,
+    coverCount: nextCovers.length,
+    covers: nextCovers,
+  };
+}
+
+/**
+ * Resolves the displayed covers and error flag after burning completes or fails.
+ * On failure, rolls back to the last covers that were actually burned into the blob.
+ */
+export function resolveCoverBurnOutcome(options: {
+  succeeded: boolean;
+  attemptedCovers: ReadonlyArray<CoverRect>;
+  lastBurnedCovers: ReadonlyArray<CoverRect>;
+}): {
+  covers: CoverRect[];
+  showError: boolean;
+} {
+  if (options.succeeded) {
+    return {
+      covers: options.attemptedCovers.map((rect) => ({ ...rect })),
+      showError: false,
+    };
+  }
+  return {
+    covers: options.lastBurnedCovers.map((rect) => ({ ...rect })),
+    showError: true,
+  };
 }
 
 function clamp01(value: number): number {
@@ -236,6 +280,7 @@ export async function prepareImageForUpload(file: File): Promise<PreparedImage> 
       height: target.height,
       sizeBytes: blob.size,
       coverCount: 0,
+      covers: [],
     };
   } finally {
     URL.revokeObjectURL(sourceUrl);

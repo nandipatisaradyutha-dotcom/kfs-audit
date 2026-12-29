@@ -5,15 +5,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AuditInputCard } from "./components/AuditInputCard.tsx";
+import { BargainCard } from "./components/BargainCard.tsx";
 import { CoachCard } from "./components/CoachCard.tsx";
 import { ExplanationCard } from "./components/ExplanationCard.tsx";
 import { FindingsList } from "./components/FindingsList.tsx";
 import { HeaderBar } from "./components/HeaderBar.tsx";
 import { KeyNumbersGrid } from "./components/KeyNumbersGrid.tsx";
+import { LoanLens } from "./components/LoanLens.tsx";
 import { TrueCostReveal } from "./components/TrueCostReveal.tsx";
 import { VerdictCard } from "./components/VerdictCard.tsx";
+import { SAMPLES } from "../server/samples.ts";
 import { getMessages } from "./i18n/index.ts";
-import { mapApiErrorCode } from "./lib/format.ts";
+import { canShowBargainMode } from "./lib/bargain.ts";
+import { isMatchingSampleText, mapApiErrorCode } from "./lib/format.ts";
 import type { PreparedImage } from "./lib/imagePrep.ts";
 import type {
   AuditResult,
@@ -48,7 +52,7 @@ export default function App() {
   const [isDark, setIsDark] = useState(false);
   const [language, setLanguage] = useState<Language>("en");
   const [health, setHealth] = useState<HealthInfo | null>(null);
-  const [samples, setSamples] = useState<SamplesMap | null>(null);
+  const [samples, setSamples] = useState<SamplesMap>(SAMPLES);
 
   const [text, setText] = useState("");
   const [selectedSample, setSelectedSample] = useState<SampleKey | null>(null);
@@ -72,8 +76,23 @@ export default function App() {
 
   const verdictCardRef = useRef<HTMLElement | null>(null);
   const verdictHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const explainAbortRef = useRef<AbortController | null>(null);
+  const explainRequestIdRef = useRef(0);
 
   const t = getMessages(language);
+
+  const cancelPendingExplain = () => {
+    explainRequestIdRef.current += 1;
+    explainAbortRef.current?.abort();
+    explainAbortRef.current = null;
+    setIsExplaining(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      explainAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
@@ -156,16 +175,35 @@ export default function App() {
     setAuditError(null);
     if (image) {
       setSelectedSample(null);
+      const sampleTexts = [
+        ...Object.values(SAMPLES),
+        ...Object.values(samples),
+      ];
+      setText((current) =>
+        isMatchingSampleText(current, sampleTexts) ? "" : current,
+      );
     }
   };
 
-  const handleAudit = async () => {
+  const runAudit = async (override?: { sample: SampleKey; text: string }) => {
     if (isAuditing) return;
-    const trimmed = text.trim();
+    const targetImage = override ? null : preparedImage;
+    const targetSample = override ? override.sample : selectedSample;
+    const targetText = override ? override.text : text;
+    const trimmed = targetText.trim();
 
-    if (!preparedImage && trimmed.length === 0) {
+    if (!targetImage && trimmed.length === 0) {
       setAuditError(t.input.emptyError);
       return;
+    }
+
+    if (override) {
+      if (preparedImage) {
+        URL.revokeObjectURL(preparedImage.previewUrl);
+        setPreparedImage(null);
+      }
+      setSelectedSample(override.sample);
+      setText(override.text);
     }
 
     setIsAuditing(true);
@@ -173,14 +211,14 @@ export default function App() {
 
     try {
       const formData = new FormData();
-      if (preparedImage) {
-        formData.append("image", preparedImage.blob, "document.jpg");
+      if (targetImage) {
+        formData.append("image", targetImage.blob, "document.jpg");
       }
       if (trimmed.length > 0) {
-        formData.append("text", text);
+        formData.append("text", targetText);
       }
-      if (!preparedImage && selectedSample) {
-        formData.append("sample", selectedSample);
+      if (!targetImage && targetSample) {
+        formData.append("sample", targetSample);
       }
 
       const response = await fetch("/api/audit", {
@@ -194,8 +232,9 @@ export default function App() {
       }
 
       const data = (await response.json()) as AuditResult;
+      cancelPendingExplain();
       setAuditResult(data);
-      setAuditedSampleKey(!preparedImage ? selectedSample : null);
+      setAuditedSampleKey(!targetImage ? targetSample : null);
       setExplanation(null);
       setExplanationLanguage(null);
       setExplainError(null);
@@ -207,8 +246,58 @@ export default function App() {
     }
   };
 
+  const handleAudit = async () => {
+    await runAudit();
+  };
+
+  const handleCheckMyLoan = () => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const card = document.getElementById("kfs-upload-card");
+    if (card) {
+      card.scrollIntoView({
+        behavior: prefersReduced ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+    const photoButton =
+      document.getElementById("kfs-choose-photo-btn") ??
+      document.getElementById("kfs-replace-photo-btn");
+    if (photoButton instanceof HTMLElement) {
+      photoButton.focus({ preventScroll: true });
+    }
+  };
+
+  const handleSeeOfferAudited = () => {
+    const redFlagText = samples?.red_flag ?? SAMPLES.red_flag;
+    void runAudit({ sample: "red_flag", text: redFlagText });
+  };
+
+  const handleTryBargain = () => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const card = document.getElementById("bargain-card");
+    if (card) {
+      card.scrollIntoView({
+        behavior: prefersReduced ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+    const heading = document.getElementById("bargain-heading");
+    if (heading instanceof HTMLElement) {
+      heading.focus({ preventScroll: true });
+    }
+  };
+
   const handleExplain = async () => {
     if (!auditResult || isExplaining) return;
+
+    const requestId = ++explainRequestIdRef.current;
+    explainAbortRef.current?.abort();
+    const controller = new AbortController();
+    explainAbortRef.current = controller;
 
     setIsExplaining(true);
     setExplainError(null);
@@ -222,24 +311,57 @@ export default function App() {
           language,
           sample: auditedSampleKey ?? undefined,
         }),
+        signal: controller.signal,
       });
 
+      if (
+        requestId !== explainRequestIdRef.current ||
+        controller.signal.aborted
+      ) {
+        return;
+      }
+
       if (!response.ok) {
-        setExplainError(await readApiError(response, t));
+        const message = await readApiError(response, t);
+        if (
+          requestId !== explainRequestIdRef.current ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+        setExplainError(message);
         return;
       }
 
       const data = (await response.json()) as Explanation;
+      if (
+        requestId !== explainRequestIdRef.current ||
+        controller.signal.aborted
+      ) {
+        return;
+      }
       setExplanation(data);
       setExplanationLanguage(language);
-    } catch {
+    } catch (err) {
+      if (
+        (err instanceof DOMException && err.name === "AbortError") ||
+        (err instanceof Error && err.name === "AbortError") ||
+        controller.signal.aborted ||
+        requestId !== explainRequestIdRef.current
+      ) {
+        return;
+      }
       setExplainError(t.errors.network);
     } finally {
-      setIsExplaining(false);
+      if (requestId === explainRequestIdRef.current) {
+        explainAbortRef.current = null;
+        setIsExplaining(false);
+      }
     }
   };
 
   const handleCheckAnother = () => {
+    cancelPendingExplain();
     setAuditResult(null);
     setAuditedSampleKey(null);
     setExplanation(null);
@@ -258,8 +380,10 @@ export default function App() {
   return (
     <div
       id="top"
-      className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]"
+      className="relative flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]"
     >
+      <div aria-hidden="true" className="ambient-lighting" />
+
       <HeaderBar
         language={language}
         onLanguageChange={setLanguage}
@@ -270,25 +394,23 @@ export default function App() {
       {health?.fake && (
         <div
           role="status"
-          className="border-b border-[var(--border)] bg-[var(--marigold)] px-4 py-2 text-center text-xs font-bold leading-snug text-[#241B4B] sm:text-sm"
+          className="relative z-10 border-b border-[var(--border)] bg-[var(--marigold)] px-4 py-2 text-center text-[13px] font-bold leading-snug text-[#14110A] sm:text-sm"
         >
           {t.demoModeBanner}
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
         {!auditResult && (
-          <div className="mb-6 max-w-2xl">
-            <h1 className="break-words text-3xl font-bold leading-tight tracking-tight text-balance text-[var(--ink)] sm:text-4xl">
-              {t.intro.heading}
-            </h1>
-            <p className="mt-2.5 break-words text-base leading-relaxed text-[var(--ink-muted)]">
-              {t.intro.subheading}
-            </p>
-          </div>
+          <LoanLens
+            language={language}
+            isAuditing={isAuditing}
+            onCheckMyLoan={handleCheckMyLoan}
+            onSeeOfferAudited={handleSeeOfferAudited}
+          />
         )}
 
-        <div className="space-y-6">
+        <div className="space-y-6 lg:space-y-8">
           <AuditInputCard
             language={language}
             text={text}
@@ -307,26 +429,33 @@ export default function App() {
           />
 
           {auditResult && (
-            <div key={resultRunId} className="space-y-6">
+            <div key={resultRunId} className="space-y-6 lg:space-y-8">
               <VerdictCard
                 language={language}
                 audit={auditResult}
                 cardRef={verdictCardRef}
                 headingRef={verdictHeadingRef}
+                onTryBargain={
+                  canShowBargainMode(auditResult) ? handleTryBargain : undefined
+                }
               />
 
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-                <div className="space-y-6 lg:col-span-7">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+                <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
                   <TrueCostReveal language={language} audit={auditResult} />
+                </div>
+                <div className="lg:col-span-12 lg:row-start-2">
                   <FindingsList
                     language={language}
                     findings={auditResult.findings}
                   />
                 </div>
-                <div className="space-y-6 lg:col-span-5">
+                <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1">
                   <KeyNumbersGrid language={language} audit={auditResult} />
                 </div>
               </div>
+
+              <BargainCard language={language} audit={auditResult} />
 
               <ExplanationCard
                 language={language}
@@ -342,12 +471,13 @@ export default function App() {
           <CoachCard
             language={language}
             audit={auditResult}
+            sample={auditedSampleKey}
             auditRunId={resultRunId}
           />
         </div>
       </main>
 
-      <footer className="mt-8 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-5 text-center text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
+      <footer className="relative z-10 mt-8 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-6 text-center text-[13px] leading-relaxed text-[var(--ink-muted)] sm:text-sm">
         <span className="break-words">{t.footer.disclaimer}</span>
       </footer>
     </div>

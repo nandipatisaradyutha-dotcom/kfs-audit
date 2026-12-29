@@ -19,6 +19,26 @@
       "cooling_off_days": 3,
       "grievance_contact": "Ms A. Example",
       "is_digital_loan": null
+    },
+    "explanation_en": {
+      "looks_fair": [
+        "The stated APR of 12.2% matches the calculated true APR of 12.2%.",
+        "There are no insurance charges or other hidden upfront fees listed.",
+        "The foreclosure charge is nil after 12 EMIs.",
+        "A 3-day cooling-off period and a grievance contact, Ms A. Example, are clearly mentioned.",
+        "The interest rate is fixed at 11.5% per year, so your 9893 EMI will not change."
+      ],
+      "questions_for_lender": [
+        "What is the foreclosure charge if I close the loan before 12 EMIs?",
+        "Can you share an unmasked copy of the loan document so I can verify the 3 masked items?",
+        "Does the 3-day cooling-off period allow me to cancel the loan without paying the 3000 processing fee?"
+      ],
+      "summary": "You are borrowing 300000, and after the 3000 processing fee, you will get 297000 in hand. Over 36 months, you will pay back 356148 in total, so the total extra cost is 59148. The true APR is 12.2%, which matches what Nilgiri Example Bank wrote on the document.",
+      "worth_checking": [
+        "3 numbers in the document were masked, so you may want to confirm them on your final copy.",
+        "Penal charges are 2% per month on the overdue instalment only.",
+        "Foreclosure charges before 12 EMIs are not stated on this document."
+      ]
     }
   },
   "check": {
@@ -41,6 +61,23 @@
       "cooling_off_days": null,
       "grievance_contact": null,
       "is_digital_loan": null
+    },
+    "explanation_en": {
+      "looks_fair": [
+        "The processing fee of 1,500 is clearly stated.",
+        "The penal charge of 24% per year on overdue amounts is clearly disclosed."
+      ],
+      "questions_for_lender": [
+        "Could you please share the official APR for this loan in writing?",
+        "How many cooling-off days do I have if I decide to cancel the loan after taking it?",
+        "Who should I contact if I have a complaint or need help with my loan account?"
+      ],
+      "summary": "You are borrowing 80,000 for 24 months, and you will receive 78,500 after the 1,500 processing fee is deducted. Your total cost for this loan is 13,684.74, which makes your true APR 15.93% per year. This is higher than the 14% interest rate shown on the sanction letter because of the upfront fee.",
+      "worth_checking": [
+        "The sanction letter does not state the APR, which our calculation shows is 15.93%.",
+        "The document does not mention the number of cooling-off days to cancel the loan.",
+        "There is no grievance contact listed in case you have a complaint."
+      ]
     }
   },
   "red_flag": {
